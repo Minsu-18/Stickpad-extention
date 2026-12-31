@@ -1,0 +1,3700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>StickPad Keyboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ============================================================
+       Core Base & Glassmorphic Theme Variables (Obsidian Dark / Porcelain Light)
+       ============================================================ */
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #090d16;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -15%, rgba(56, 189, 248, 0.12), transparent),
+        radial-gradient(ellipse 60% 45% at 85% 95%, rgba(99, 102, 241, 0.1), transparent);
+      color: #f8fafc;
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      letter-spacing: -0.01em;
+    }
+
+    body.light {
+      background: #eef2f6;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -15%, rgba(59, 130, 246, 0.1), transparent),
+        radial-gradient(ellipse 60% 45% at 85% 95%, rgba(99, 102, 241, 0.08), transparent);
+      color: #0f172a;
+    }
+
+    :root {
+      --bg-surface: rgba(17, 24, 39, 0.88);
+      --bg-surface-solid: #111827;
+      --bg-panel: rgba(9, 13, 22, 0.72);
+      --bg-card: rgba(15, 23, 42, 0.68);
+      --bg-key: linear-gradient(180deg, rgba(51, 65, 85, 0.92) 0%, rgba(30, 41, 59, 0.96) 100%);
+      --bg-key-hover: linear-gradient(180deg, rgba(71, 85, 105, 0.95) 0%, rgba(51, 65, 85, 0.98) 100%);
+      --bg-key-num: linear-gradient(180deg, rgba(30, 41, 59, 0.82) 0%, rgba(15, 23, 42, 0.9) 100%);
+      --key-lip: rgba(2, 6, 23, 0.72);
+      --key-highlight: rgba(255, 255, 255, 0.1);
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --border-soft: rgba(148, 163, 184, 0.16);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #60a5fa;
+      --accent-grad: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+      --accent-lip: #1d4ed8;
+      --indigo: #6366f1;
+      --indigo-grad: linear-gradient(180deg, #6366f1 0%, #4f46e5 100%);
+      --indigo-lip: #3730a3;
+      --amber: #f59e0b;
+      --cyan: #22d3ee;
+      --purple: #a855f7;
+      --danger: #ef4444;
+      --danger-soft: rgba(127, 29, 29, 0.48);
+      --danger-border: rgba(248, 113, 113, 0.42);
+      --danger-text: #fecaca;
+      --shadow: 0 28px 64px -12px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.06);
+      --shadow-sm: 0 10px 28px -6px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.06);
+    }
+
+    body.light {
+      --bg-surface: rgba(255, 255, 255, 0.88);
+      --bg-surface-solid: #ffffff;
+      --bg-panel: rgba(241, 245, 249, 0.82);
+      --bg-card: rgba(255, 255, 255, 0.86);
+      --bg-key: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+      --bg-key-hover: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
+      --bg-key-num: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+      --key-lip: rgba(148, 163, 184, 0.58);
+      --key-highlight: rgba(255, 255, 255, 0.95);
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --border-soft: rgba(15, 23, 42, 0.09);
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-grad: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+      --accent-lip: #1e40af;
+      --indigo: #4f46e5;
+      --indigo-grad: linear-gradient(180deg, #6366f1 0%, #4f46e5 100%);
+      --indigo-lip: #3730a3;
+      --amber: #d97706;
+      --cyan: #0891b2;
+      --purple: #7e22ce;
+      --danger: #dc2626;
+      --danger-soft: rgba(254, 226, 226, 0.92);
+      --danger-border: rgba(220, 38, 38, 0.35);
+      --danger-text: #991b1b;
+      --shadow: 0 24px 56px -12px rgba(15, 23, 42, 0.22), 0 4px 16px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(255, 255, 255, 0.8);
+      --shadow-sm: 0 10px 24px -6px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    textarea, input, select {
+      font-family: inherit;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Subtle Custom Scrollbars */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.28);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.45);
+    }
+
+    /* Dismissible Global Error Banner */
+    #errorBanner {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 300;
+      padding: 8px 14px;
+      background: rgba(153, 27, 27, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #fef2f2;
+      border-bottom: 1px solid rgba(248, 113, 113, 0.6);
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      word-break: break-word;
+    }
+    #errorBanner button {
+      border: 1px solid rgba(254, 242, 242, 0.45);
+      background: rgba(0, 0, 0, 0.25);
+      color: #fef2f2;
+      border-radius: 8px;
+      padding: 3px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+      transition: background 0.15s ease;
+    }
+    #errorBanner button:hover {
+      background: rgba(0, 0, 0, 0.45);
+    }
+
+    /* ============================================================
+       Translucent Glass App Header
+       ============================================================ */
+    .app-header {
+      height: 52px;
+      flex-shrink: 0;
+      padding: 0 16px;
+      background: var(--bg-surface);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 30;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      color: var(--text-muted);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .rec-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      color: #f87171;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.25);
+    }
+
+    .rec-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #ef4444;
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.8);
+      animation: pulse 1.1s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 640px) {
+      .status-badge { display: none; }
+    }
+
+    .hdr-btn {
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-panel);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 0.14s ease;
+    }
+    .hdr-btn:hover {
+      background: rgba(148, 163, 184, 0.18);
+      transform: translateY(-0.5px);
+    }
+    .hdr-btn:active {
+      transform: translateY(1px) scale(0.97);
+    }
+    .hdr-btn.primary {
+      background: var(--accent-grad);
+      border-color: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+    .hdr-btn.primary:hover {
+      filter: brightness(1.08);
+    }
+
+    .interim-bar {
+      padding: 8px 16px;
+      background: var(--danger-soft);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--danger-border);
+      color: var(--danger-text);
+      font-size: 12px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-shrink: 0;
+    }
+
+    /* ============================================================
+       Magnetic Edge Snap Overlay (strictly pointer-events: none)
+       ============================================================ */
+    #snap-overlay, #snap-overlay * {
+      pointer-events: none !important;
+    }
+    #snap-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+    }
+    .snap-zone {
+      position: fixed;
+      opacity: 0;
+      transition: opacity 0.14s ease;
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.22), rgba(99, 102, 241, 0.18));
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border: 2px dashed rgba(96, 165, 250, 0.88);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .snap-zone.active { opacity: 1; }
+    .snap-tag {
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.4);
+    }
+    #snapZoneTop    { top: 52px; left: 0; right: 0; height: 18vh; border-top: none; border-radius: 0 0 20px 20px; }
+    #snapZoneBottom { bottom: 0; left: 0; right: 0; height: 20vh; border-bottom: none; border-radius: 20px 20px 0 0; }
+    #snapZoneLeft   { top: 52px; bottom: 0; left: 0; width: min(34vw, 220px); border-left: none; border-radius: 0 20px 20px 0; }
+    #snapZoneRight  { top: 52px; bottom: 0; right: 0; width: min(34vw, 220px); border-right: none; border-radius: 20px 0 0 20px; }
+
+    /* ============================================================
+       Floating Glassmorphic Keyboard Shell
+       ============================================================ */
+    #keyboard {
+      --key-h: 41px;
+      --key-fs: 15px;
+      position: fixed;
+      z-index: 40;
+      min-width: 320px;
+      min-height: 260px;
+      max-width: 100vw;
+      max-height: calc(100vh - 52px);
+      display: flex;
+      flex-direction: row;
+      background: var(--bg-surface);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      overflow: visible;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    #keyboard.dock-top    { border-top-left-radius: 0; border-top-right-radius: 0; }
+    #keyboard.dock-bottom { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+    #keyboard.dock-left   { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+    #keyboard.dock-right  { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+
+    #keyboard.dock-top .kb-body       { border-top-left-radius: 0; }
+    #keyboard.dock-top .right-rail    { border-top-right-radius: 0; }
+    #keyboard.dock-bottom .kb-body    { border-bottom-left-radius: 0; }
+    #keyboard.dock-bottom .right-rail { border-bottom-right-radius: 0; }
+    #keyboard.dock-left .kb-body      { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+    #keyboard.dock-right .right-rail  { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+
+    .kb-body {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border-radius: 19px 0 0 19px;
+    }
+
+    /* Transparent (See-Through) Mode */
+    #keyboard.is-transparent {
+      background: rgba(9, 13, 22, 0.14) !important;
+      border-color: rgba(148, 163, 184, 0.35) !important;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+    body.light #keyboard.is-transparent {
+      background: rgba(255, 255, 255, 0.16) !important;
+      border-color: rgba(15, 23, 42, 0.22) !important;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08) !important;
+    }
+    #keyboard.is-transparent .top-drag-strip,
+    #keyboard.is-transparent .right-rail,
+    #keyboard.is-transparent .suggestion-bar,
+    #keyboard.is-transparent .drawer,
+    #keyboard.is-transparent .tp-sens-rail {
+      background: rgba(9, 13, 22, 0.18) !important;
+      border-color: rgba(148, 163, 184, 0.26) !important;
+    }
+    body.light #keyboard.is-transparent .top-drag-strip,
+    body.light #keyboard.is-transparent .right-rail,
+    body.light #keyboard.is-transparent .suggestion-bar,
+    body.light #keyboard.is-transparent .drawer,
+    body.light #keyboard.is-transparent .tp-sens-rail {
+      background: rgba(255, 255, 255, 0.2) !important;
+      border-color: rgba(15, 23, 42, 0.18) !important;
+    }
+    #keyboard.is-transparent #trackpadSurface {
+      background-color: transparent !important;
+      background-image:
+        radial-gradient(rgba(34, 211, 238, 0.28) 1px, transparent 1px) !important;
+      border-color: rgba(34, 211, 238, 0.42) !important;
+    }
+    #keyboard.is-transparent #trackpadSwipeArea {
+      background-color: transparent !important;
+      background-image:
+        linear-gradient(135deg, rgba(34, 211, 238, 0.08), rgba(99, 102, 241, 0.08)) !important;
+      border-color: rgba(99, 102, 241, 0.42) !important;
+    }
+    #keyboard.is-transparent .key-btn,
+    #keyboard.is-transparent .rail-btn,
+    #keyboard.is-transparent .mouse-rail-btn,
+    #keyboard.is-transparent .sc-col {
+      background: rgba(30, 41, 59, 0.28) !important;
+      border-color: rgba(148, 163, 184, 0.35) !important;
+      box-shadow: none !important;
+    }
+    body.light #keyboard.is-transparent .key-btn,
+    body.light #keyboard.is-transparent .rail-btn,
+    body.light #keyboard.is-transparent .mouse-rail-btn,
+    body.light #keyboard.is-transparent .sc-col {
+      background: rgba(248, 250, 252, 0.32) !important;
+      border-color: rgba(15, 23, 42, 0.22) !important;
+      box-shadow: none !important;
+    }
+
+    .tp-trans-btn {
+      width: 32px;
+      height: 30px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-key);
+      box-shadow: 0 2px 0 var(--key-lip), inset 0 1px 0 var(--key-highlight);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      flex-shrink: 0;
+      transition: all 0.12s ease;
+    }
+    .tp-trans-btn:hover { background: var(--bg-key-hover); }
+    .tp-trans-btn.active {
+      background: rgba(6, 182, 212, 0.22) !important;
+      border-color: rgba(34, 211, 238, 0.8) !important;
+      color: var(--cyan) !important;
+      box-shadow: 0 0 12px rgba(6, 182, 212, 0.35) !important;
+    }
+
+    /* Resize Handles */
+    .resize-handle {
+      position: absolute;
+      z-index: 60;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .resize-handle::before {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      border-radius: 999px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28), inset 0 1px 0 var(--key-highlight);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      pointer-events: none;
+      opacity: 0.78;
+      transition: opacity 0.14s ease, color 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
+    }
+    .resize-handle:hover::before,
+    .resize-handle:active::before {
+      opacity: 1;
+      color: var(--cyan);
+      border-color: rgba(34, 211, 238, 0.65);
+      transform: scale(1.08);
+    }
+    #keyboard.is-transparent .resize-handle::before {
+      background: rgba(9, 13, 22, 0.28);
+      border-color: rgba(148, 163, 184, 0.35);
+      box-shadow: none;
+    }
+    body.light #keyboard.is-transparent .resize-handle::before {
+      background: rgba(255, 255, 255, 0.34);
+      border-color: rgba(15, 23, 42, 0.24);
+    }
+    .resize-w  { left: -26px; bottom: -26px; width: 28px; height: 28px; cursor: ew-resize; }
+    .resize-s  { left: 50%; bottom: -30px; width: 42px; height: 26px; transform: translateX(-50%); cursor: ns-resize; }
+    .resize-se { right: -26px; bottom: -26px; width: 28px; height: 28px; cursor: nwse-resize; }
+
+    .resize-w::before { content: '<'; padding: 5px; min-width: 24px; min-height: 24px; }
+    .resize-s::before { content: '↓'; padding: 4px 7px; min-width: 32px; min-height: 22px; }
+    .resize-se::before { content: '↘'; padding: 5px; min-width: 24px; min-height: 24px; }
+    .resize-se::after { content: none; }
+
+    .drag-handle { touch-action: none; cursor: grab; }
+    .drag-handle:active { cursor: grabbing; }
+
+    /* Sleek Top Drag Strip */
+    .top-drag-strip {
+      height: 28px;
+      padding: 0 12px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .grip-bar {
+      width: 38px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--text-muted);
+      opacity: 0.55;
+      transition: opacity 0.15s ease;
+    }
+    .top-drag-strip:hover .grip-bar { opacity: 0.9; }
+
+    .dock-badge {
+      font-size: 9px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.16);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+    }
+    body.light .dock-badge {
+      color: #1d4ed8;
+      background: rgba(59, 130, 246, 0.1);
+    }
+
+    .strip-hint {
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      opacity: 0.85;
+    }
+
+    /* ============================================================
+       Right-Side Vertical Toolbar Rail
+       ============================================================ */
+    .right-rail {
+      width: 64px;
+      flex: 0 0 64px;
+      height: 100%;
+      max-height: 100%;
+      min-height: 0;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      border-radius: 0 19px 19px 0;
+      padding: 7px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+      touch-action: pan-y;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.28) transparent;
+    }
+
+    .rail-grip {
+      display: grid;
+      grid-template-columns: repeat(2, 4px);
+      gap: 3px;
+      padding: 4px 6px;
+      flex-shrink: 0;
+      touch-action: none;
+      opacity: 0.7;
+      transition: opacity 0.15s ease;
+    }
+    .rail-grip:hover { opacity: 1; }
+    .rail-grip span {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+
+    #normalRail {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 0 10px 0;
+      min-height: max-content;
+      flex-shrink: 0;
+    }
+
+    .rail-btn {
+      width: 100%;
+      min-height: 32px;
+      padding: 4px 2px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-key);
+      box-shadow: 0 2px 0 var(--key-lip), inset 0 1px 0 var(--key-highlight);
+      color: var(--text-main);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: transform 0.08s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.08s ease, background 0.12s ease;
+    }
+    .rail-btn:hover { background: var(--bg-key-hover); }
+    .rail-btn:active {
+      transform: translateY(1.5px) scale(0.96);
+      box-shadow: 0 0 0 var(--key-lip), inset 0 1px 2px rgba(0, 0, 0, 0.25);
+    }
+    .rail-btn:disabled {
+      opacity: 0.38;
+      box-shadow: none;
+      transform: none;
+    }
+    .rail-btn.accent {
+      background: var(--accent-grad);
+      border-color: rgba(255, 255, 255, 0.22);
+      box-shadow: 0 2px 0 var(--accent-lip), 0 4px 12px rgba(37, 99, 235, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      color: #ffffff;
+    }
+    .rail-btn.recording {
+      background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%);
+      border-color: rgba(254, 202, 202, 0.5);
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.5), 0 2px 0 #991b1b;
+      color: #ffffff;
+    }
+
+    /* Exclusive Mouse Trackpad Toolbar (4 Buttons) */
+    #mouseRail {
+      width: 100%;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-height: 0;
+    }
+    .mouse-rail-btn {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-key);
+      box-shadow: 0 2px 0 var(--key-lip), inset 0 1px 0 var(--key-highlight);
+      color: var(--text-main);
+      font-size: 10px;
+      font-weight: 800;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 4px 2px;
+      touch-action: none;
+      text-align: center;
+      flex-shrink: 0;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.12s ease;
+    }
+    .mouse-rail-btn:hover { background: var(--bg-key-hover); }
+    .mouse-rail-btn:active, .mouse-rail-btn.active {
+      background: var(--accent-grad);
+      border-color: rgba(255, 255, 255, 0.2);
+      box-shadow: 0 0 14px rgba(59, 130, 246, 0.4);
+      transform: translateY(1.5px) scale(0.97);
+      color: #ffffff;
+    }
+    #mouseExitBtn {
+      flex: 0 0 40px;
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+      color: var(--danger-text);
+    }
+    #mouseRightBtn,
+    #mouseLeftBtn {
+      flex: 2.2 1 0;
+      min-height: 54px;
+    }
+    #mouseScrollBtn {
+      flex: 1.5 1 0;
+      min-height: 44px;
+      cursor: ns-resize;
+    }
+
+    /* ============================================================
+       Tactile 3D Keycaps
+       ============================================================ */
+    .key-btn {
+      border-radius: 11px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-key);
+      box-shadow: 0 2px 0 var(--key-lip), inset 0 1px 0 var(--key-highlight);
+      color: var(--text-main);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: manipulation;
+      transition: transform 0.075s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.075s ease, background 0.1s ease, filter 0.1s ease;
+    }
+    .key-btn:hover { background: var(--bg-key-hover); }
+    .key-btn:active, .key-btn.is-pressed {
+      transform: translateY(1.5px) scale(0.97);
+      box-shadow: 0 0 0 var(--key-lip), inset 0 1px 3px rgba(0, 0, 0, 0.28);
+      filter: brightness(1.1);
+    }
+    .key-btn[data-action="space"].space-scrub-enabled {
+      touch-action: none;
+      cursor: ew-resize;
+    }
+    .rail-btn.space-scrub-on {
+      border-color: rgba(34, 211, 238, 0.72);
+      color: var(--cyan);
+      box-shadow: 0 0 10px rgba(34, 211, 238, 0.22), 0 2px 0 var(--key-lip), inset 0 1px 0 var(--key-highlight);
+    }
+    .key-h {
+      height: var(--key-h);
+      font-size: var(--key-fs);
+    }
+    .key-accent {
+      background: var(--accent-grad);
+      border-color: rgba(255, 255, 255, 0.2);
+      box-shadow: 0 2px 0 var(--accent-lip), 0 4px 12px rgba(37, 99, 235, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      color: #ffffff;
+      font-weight: 700;
+    }
+    .key-accent:hover { filter: brightness(1.08); }
+    .key-indigo {
+      background: var(--indigo-grad);
+      border-color: rgba(255, 255, 255, 0.2);
+      box-shadow: 0 2px 0 var(--indigo-lip), 0 4px 12px rgba(79, 70, 229, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      color: #ffffff;
+      font-weight: 700;
+    }
+    .key-indigo:hover { filter: brightness(1.08); }
+    .key-num {
+      height: 30px;
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      background: var(--bg-key-num);
+      color: var(--text-muted);
+      border-radius: 9px;
+      box-shadow: 0 1.5px 0 var(--key-lip), inset 0 1px 0 var(--key-highlight);
+    }
+
+    /* Enlarged Modifier Row */
+    .mod-row-btn {
+      flex: 1;
+      min-height: 44px;
+      padding: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+    }
+    .del-btn {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+      color: var(--danger-text);
+      box-shadow: 0 2px 0 rgba(127, 29, 29, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    /* Active Modifier / Hold Glow States */
+    .shift-once {
+      background: rgba(59, 130, 246, 0.22) !important;
+      border-color: rgba(96, 165, 250, 0.85) !important;
+      box-shadow: 0 0 12px rgba(59, 130, 246, 0.35), 0 2px 0 var(--accent-lip) !important;
+    }
+    .shift-caps {
+      background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%) !important;
+      border-color: #fde68a !important;
+      color: #090d16 !important;
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.55), 0 2px 0 #b45309 !important;
+    }
+    .mod-ctrl-once {
+      background: rgba(6, 182, 212, 0.22) !important;
+      border-color: rgba(34, 211, 238, 0.85) !important;
+      box-shadow: 0 0 12px rgba(6, 182, 212, 0.35) !important;
+    }
+    .mod-ctrl-locked {
+      background: linear-gradient(180deg, #22d3ee 0%, #0891b2 100%) !important;
+      border-color: #a5f3fc !important;
+      color: #090d16 !important;
+      box-shadow: 0 0 16px rgba(6, 182, 212, 0.55), 0 2px 0 #155e75 !important;
+    }
+    .mod-alt-once {
+      background: rgba(168, 85, 247, 0.22) !important;
+      border-color: rgba(192, 132, 252, 0.85) !important;
+      box-shadow: 0 0 12px rgba(168, 85, 247, 0.35) !important;
+    }
+    .mod-alt-locked {
+      background: linear-gradient(180deg, #c084fc 0%, #7e22ce 100%) !important;
+      border-color: #e9d5ff !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 16px rgba(168, 85, 247, 0.55), 0 2px 0 #581c87 !important;
+    }
+    .is-holding-undo {
+      background: var(--accent-grad) !important;
+      border-color: #60a5fa !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 14px rgba(59, 130, 246, 0.5) !important;
+    }
+    .is-deleting {
+      background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%) !important;
+      border-color: #f87171 !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.5) !important;
+    }
+
+    /* ============================================================
+       Drawers (Clipboard & Two-Column Shortcut Maker)
+       ============================================================ */
+    .drawer {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+    .drawer-input {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      color: var(--text-main);
+      padding: 7px 10px;
+      font-size: 12px;
+      outline: none;
+      min-width: 0;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .drawer-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+    }
+
+    .sc-drawer-full { flex: 1; min-height: 0; }
+    .sc-drawer-compact { max-height: 180px; }
+    .sc-columns {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 9px;
+      min-height: 0;
+      flex: 1;
+    }
+    @media (max-width: 440px) {
+      .sc-columns { grid-template-columns: 1fr; }
+    }
+    .sc-col {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 0;
+      overflow-y: auto;
+    }
+    .sc-col-title {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+    .sc-mod-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .sc-pill {
+      padding: 5px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-key);
+      box-shadow: 0 1.5px 0 var(--key-lip);
+      font-size: 11px;
+      font-weight: 700;
+      transition: all 0.12s ease;
+    }
+    .chip-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      font-size: 11px;
+      font-weight: 600;
+      max-width: 100%;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+    .chip:hover {
+      border-color: rgba(59, 130, 246, 0.5);
+    }
+    .chip-btn {
+      border: none;
+      background: transparent;
+      padding: 0;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-main);
+      max-width: 150px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .chip-del {
+      border: none;
+      background: transparent;
+      padding: 0 2px;
+      color: var(--text-muted);
+      font-weight: 800;
+      font-size: 13px;
+      line-height: 1;
+      transition: color 0.12s ease;
+    }
+    .chip-del:hover { color: #ef4444; }
+
+    /* ============================================================
+       Shared Word & Shortcut Predictor Bar
+       ============================================================ */
+    .suggestion-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 5px 10px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      flex-shrink: 0;
+      scrollbar-width: none;
+    }
+    .suggestion-bar::-webkit-scrollbar { display: none; }
+    .sug-pill {
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      font-size: 11.5px;
+      font-weight: 600;
+      flex-shrink: 0;
+      white-space: nowrap;
+      transition: all 0.12s ease;
+    }
+    .sug-pill:hover {
+      border-color: rgba(148, 163, 184, 0.5);
+      transform: translateY(-0.5px);
+    }
+    .sug-pill:active { transform: scale(0.95); }
+    .sug-pill.top {
+      background: rgba(6, 182, 212, 0.16);
+      border-color: rgba(34, 211, 238, 0.6);
+      color: var(--cyan);
+      box-shadow: 0 0 12px rgba(6, 182, 212, 0.22);
+    }
+    .sug-pill.shortcut {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: rgba(245, 158, 11, 0.52);
+      color: var(--amber);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.16);
+    }
+
+    /* ============================================================
+       Keyboard Views (Punctuation & QWERTY)
+       ============================================================ */
+    #punctView, #qwertyView {
+      padding: 9px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 7px;
+      overflow-y: auto;
+      min-height: 0;
+    }
+    .punct-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 5px;
+    }
+    .punct-bottom {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 5px;
+    }
+    .span-2 { grid-column: span 2; }
+    .span-4 { grid-column: span 4; }
+
+    #qwertySwipeWrap {
+      position: relative;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      touch-action: none;
+    }
+    #swipe-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 50;
+      pointer-events: none !important;
+    }
+    #qwertyGrid {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      position: relative;
+      z-index: 20;
+    }
+    .q-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      width: 100%;
+    }
+    .q-key {
+      flex: 1;
+      min-width: 0;
+    }
+
+    /* ============================================================
+       Mouse Trackpad View
+       ============================================================ */
+    #trackpadView {
+      flex: 1;
+      display: flex;
+      flex-direction: row;
+      gap: 9px;
+      padding: 9px;
+      min-height: 0;
+    }
+    .tp-sens-rail {
+      width: 46px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 8px 4px;
+      border-radius: 15px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-panel);
+    }
+    .tp-sens-sign {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-muted);
+      line-height: 1;
+    }
+    .tp-sens-slider-wrap {
+      flex: 1;
+      min-height: 70px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #tpSensSlider {
+      -webkit-appearance: slider-vertical;
+      appearance: slider-vertical;
+      writing-mode: bt-lr;
+      width: 24px;
+      height: 100%;
+      margin: 0;
+      accent-color: #22d3ee;
+      cursor: pointer;
+    }
+    .tp-sens-val {
+      font-size: 10px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--cyan);
+      line-height: 1;
+      text-shadow: 0 0 8px rgba(34, 211, 238, 0.35);
+    }
+    .tp-main-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+      min-height: 0;
+    }
+    #trackpadSurface {
+      position: relative;
+      flex: 3 1 0;
+      min-width: 0;
+      min-height: 110px;
+      border-radius: 16px;
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-panel);
+      background-image: radial-gradient(var(--border-soft) 1.2px, transparent 1.2px);
+      background-size: 20px 20px;
+      overflow: hidden;
+      touch-action: none;
+      cursor: crosshair;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.22);
+    }
+    #trackpadSwipeArea {
+      position: relative;
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: 44px;
+      border-radius: 14px;
+      border: 1px dashed rgba(34, 211, 238, 0.42);
+      background-color: var(--bg-panel);
+      background-image: linear-gradient(135deg, rgba(34, 211, 238, 0.08) 0%, rgba(99, 102, 241, 0.08) 100%);
+      overflow: hidden;
+      touch-action: none;
+      cursor: grab;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 12px;
+      box-shadow: inset 0 1px 10px rgba(0, 0, 0, 0.18);
+      transition: border-color 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+    }
+    #trackpadSwipeArea:active,
+    #trackpadSwipeArea.is-swiping {
+      cursor: grabbing;
+      border-style: solid;
+      border-color: rgba(34, 211, 238, 0.85);
+      box-shadow: inset 0 0 18px rgba(34, 211, 238, 0.2), 0 0 12px rgba(99, 102, 241, 0.22);
+    }
+    .swipe-area-arrows {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: var(--cyan);
+      opacity: 0.85;
+      pointer-events: none;
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+    .swipe-dir-badge {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.2);
+      border: 1px solid rgba(34, 211, 238, 0.65);
+      color: var(--cyan);
+      font-size: 10px;
+      font-weight: 800;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.12s ease;
+    }
+    .swipe-dir-badge.show { opacity: 1; }
+    .trackpad-crosshair {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1.5px dashed rgba(34, 211, 238, 0.45);
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.12);
+      pointer-events: none;
+    }
+
+    /* Virtual Cursor (strictly pointer-events: none) */
+    #virtualCursor {
+      position: fixed;
+      left: 50vw;
+      top: 40vh;
+      width: 24px;
+      height: 24px;
+      z-index: 120;
+      pointer-events: none !important;
+      transform: translate(-2px, -2px);
+      filter: drop-shadow(0 3px 8px rgba(6, 182, 212, 0.55));
+    }
+    .cursor-pulse {
+      position: fixed;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid var(--cyan);
+      background: rgba(34, 211, 238, 0.22);
+      z-index: 119;
+      pointer-events: none !important;
+      transform: translate(-50%, -50%) scale(0.32);
+      animation: pulse-out 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes pulse-out {
+      to { transform: translate(-50%, -50%) scale(2.6); opacity: 0; }
+    }
+
+    /* ============================================================
+       Frosted Glass Popovers, Context Menu & Toast
+       ============================================================ */
+    #virtualContextMenu {
+      position: fixed;
+      z-index: 130;
+      min-width: 142px;
+      background: var(--bg-surface);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 6px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .vcm-btn {
+      width: 100%;
+      padding: 8px 11px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 600;
+      text-align: left;
+      transition: background 0.12s ease;
+    }
+    .vcm-btn:hover {
+      background: rgba(59, 130, 246, 0.18);
+      color: var(--text-main);
+    }
+
+    #dockSizePopover {
+      position: fixed;
+      right: 14px;
+      top: 60px;
+      width: 256px;
+      padding: 14px;
+      border-radius: 16px;
+      background: var(--bg-surface);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow);
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 11px;
+    }
+    .pop-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .pop-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .pop-btn {
+      padding: 7px 6px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-panel);
+      font-weight: 700;
+      font-size: 11px;
+      transition: all 0.12s ease;
+    }
+    .pop-btn:hover {
+      background: rgba(148, 163, 184, 0.18);
+      border-color: rgba(148, 163, 184, 0.4);
+    }
+    .pop-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      top: 62px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-6px);
+      z-index: 90;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: var(--bg-surface);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-strong);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: var(--shadow-sm);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div id="errorBanner" class="hidden" role="alert">
+    <span id="errorBannerText"></span>
+    <button id="dismissErrorBtn" type="button">Dismiss</button>
+  </div>
+
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon">⌨</div>
+      <h1 class="brand-title">StickPad Keyboard</h1>
+      <span id="statusBadge" class="status-badge">Ready</span>
+      <span id="liveVoiceBadge" class="rec-badge hidden">
+        <span class="rec-dot"></span>REC
+      </span>
+    </div>
+    <div class="header-actions">
+      <button id="toggleKbBtn" type="button" class="hdr-btn primary">Hide Keyboard</button>
+    </div>
+  </header>
+
+  <div id="interimBar" class="interim-bar hidden">
+    <span class="rec-dot"></span>
+    <span id="interimText" style="font-style:italic;">Listening...</span>
+  </div>
+
+  <div id="snap-overlay" aria-hidden="true">
+    <div id="snapZoneTop" class="snap-zone"><span class="snap-tag">Attach Top</span></div>
+    <div id="snapZoneBottom" class="snap-zone"><span class="snap-tag">Attach Bottom</span></div>
+    <div id="snapZoneLeft" class="snap-zone"><span class="snap-tag">Attach Left</span></div>
+    <div id="snapZoneRight" class="snap-zone"><span class="snap-tag">Attach Right</span></div>
+  </div>
+
+  <section id="keyboard" aria-label="StickPad Keyboard">
+    <div class="resize-handle resize-w" data-resize="w"></div>
+    <div class="resize-handle resize-s" data-resize="s"></div>
+    <div class="resize-handle resize-se" data-resize="se"></div>
+
+    <div class="kb-body">
+      <div class="top-drag-strip drag-handle">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+          <span class="grip-bar"></span>
+          <span id="dockBadge" class="dock-badge">Bottom</span>
+        </div>
+        <span class="strip-hint">Drag strip or rail grip to snap</span>
+      </div>
+
+      <!-- Clipboard Drawer -->
+      <div id="clipboardDrawer" class="drawer hidden" style="max-height:140px;">
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button id="saveCurrentClipBtn" type="button" class="pop-btn" style="background:var(--indigo-grad);color:#fff;border-color:transparent;">+ Save</button>
+          <input id="snippetInput" type="text" class="drawer-input" style="flex:1;" placeholder="Add clipboard snippet..." />
+          <button id="addSnippetBtn" type="button" class="pop-btn">Add</button>
+          <button id="closeClipBtn" type="button" class="pop-btn">✕</button>
+        </div>
+        <div id="snippetList" class="chip-wrap"></div>
+      </div>
+
+      <!-- Two-Column Shortcut Maker Drawer -->
+      <div id="shortcutsDrawer" class="drawer sc-drawer-full hidden">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+          <span style="font-size:11px;font-weight:800;color:var(--amber);text-transform:uppercase;letter-spacing:0.05em;">⚡ Shortcuts</span>
+          <button id="closeShortcutsBtn" type="button" class="pop-btn" style="padding:3px 9px;">✕</button>
+        </div>
+        <div class="sc-columns">
+          <div class="sc-col">
+            <div class="sc-col-title">Create New</div>
+            <div style="display:flex;gap:5px;">
+              <input id="shortcutLabelInput" type="text" class="drawer-input" style="flex:1;" placeholder="Label (optional)" />
+              <select id="shortcutTypeSelect" class="drawer-input" style="width:90px;flex-shrink:0;">
+                <option value="combo">Combo</option>
+                <option value="text">Text</option>
+              </select>
+            </div>
+            <div id="shortcutComboBuilder" style="display:flex;flex-direction:column;gap:6px;">
+              <div class="sc-mod-row">
+                <button type="button" id="scModCtrl" data-sc-mod="Ctrl" class="sc-pill">Ctrl</button>
+                <button type="button" id="scModShift" data-sc-mod="Shift" class="sc-pill">Shift</button>
+                <button type="button" id="scModAlt" data-sc-mod="Alt" class="sc-pill">Alt</button>
+                <span style="font-weight:800;color:var(--text-muted);">+</span>
+                <input id="shortcutKeyInput" type="text" maxlength="6" class="drawer-input" style="width:68px;text-align:center;font-weight:700;text-transform:uppercase;" placeholder="Key" />
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                <span id="shortcutComboPreview" style="font-size:11px;font-weight:700;color:var(--cyan);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+                <button id="addShortcutBtn" type="button" class="pop-btn" style="background:linear-gradient(180deg,#fbbf24,#f59e0b);color:#090d16;border-color:transparent;padding:5px 12px;">Save</button>
+              </div>
+            </div>
+            <div id="shortcutTextBuilder" class="hidden" style="display:flex;gap:5px;">
+              <input id="shortcutValueInput" type="text" class="drawer-input" style="flex:1;" placeholder="Frequent text snippet..." />
+              <button id="addShortcutTextBtn" type="button" class="pop-btn" style="background:linear-gradient(180deg,#fbbf24,#f59e0b);color:#090d16;border-color:transparent;padding:5px 12px;">Save</button>
+            </div>
+            <div style="font-size:10px;color:var(--text-muted);">Tap an input above to reveal QWERTY keys.</div>
+          </div>
+          <div class="sc-col">
+            <div class="sc-col-title">Saved Shortcuts</div>
+            <div id="shortcutList" class="chip-wrap"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Shared Word & Shortcut Predictor Bar (Visible in BOTH Punctuation & QWERTY views) -->
+      <div id="suggestionBar" class="suggestion-bar" aria-label="Word and shortcut predictions"></div>
+
+      <!-- Punctuation-First Default View -->
+      <div id="punctView">
+        <div id="punctGrid" class="punct-grid"></div>
+        <div class="punct-bottom">
+          <button type="button" data-switch="qwerty" class="key-btn key-h key-accent span-2" style="font-size:12px;">ABC</button>
+          <button type="button" data-action="space" class="key-btn key-h span-4">Space</button>
+          <button type="button" data-action="backspace" class="key-btn key-h span-2" title="Tap/Hold Backspace">⌫</button>
+          <button type="button" data-action="delete" class="key-btn key-h del-btn span-2" style="font-size:12px;font-weight:800;" title="Tap/Hold Forward Delete">DEL</button>
+          <button type="button" data-action="enter" class="key-btn key-h key-indigo span-2">↵</button>
+        </div>
+      </div>
+
+      <!-- Symmetrical QWERTY View -->
+      <div id="qwertyView" class="hidden">
+        <div id="qwertySwipeWrap">
+          <canvas id="swipe-canvas"></canvas>
+          <div id="qwertyGrid"></div>
+        </div>
+      </div>
+
+      <!-- Mouse Trackpad View -->
+      <div id="trackpadView" class="hidden">
+        <div class="tp-sens-rail" aria-label="Trackpad sensitivity">
+          <button id="tpTransBtn" type="button" class="tp-trans-btn" title="Toggle Transparent Mode">◌</button>
+          <span class="tp-sens-sign" aria-hidden="true">+</span>
+          <div class="tp-sens-slider-wrap">
+            <input id="tpSensSlider" type="range" min="0.4" max="5.0" step="0.1" value="1.5" aria-label="Trackpad sensitivity slider" />
+          </div>
+          <span id="tpSensVal" class="tp-sens-val">1.5x</span>
+          <span class="tp-sens-sign" aria-hidden="true">−</span>
+        </div>
+        <div class="tp-main-col">
+          <div id="trackpadSurface" aria-label="Mouse trackpad surface">
+            <div class="trackpad-crosshair"></div>
+          </div>
+          <div id="trackpadSwipeArea" aria-label="Cursor-origin swipe area">
+            <span class="swipe-area-arrows" aria-hidden="true">← ↑ ↓ →</span>
+            <span id="swipeDirBadge" class="swipe-dir-badge" aria-hidden="true"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right-Side Vertical Toolbar Rail -->
+    <aside class="right-rail" aria-label="Keyboard toolbar">
+      <div class="rail-grip drag-handle" title="Drag keyboard">
+        <span></span><span></span><span></span><span></span>
+      </div>
+
+      <div id="normalRail">
+        <button id="modeToggleBtn" type="button" class="rail-btn accent" title="Toggle Punctuation / QWERTY">ABC</button>
+        <button id="langToggleBtn" type="button" class="rail-btn" title="Switch English / Hinglish">
+          <span id="langEn">EN</span>/<span id="langHing">HI</span>
+        </button>
+        <button id="spaceScrubToggleBtn" type="button" class="rail-btn" title="Toggle Spacebar Cursor Scrubbing">↔</button>
+        <button id="voiceBtn" type="button" class="rail-btn" title="Continuous Voice Typing">🎤</button>
+        <button id="undoBtn" type="button" class="rail-btn" title="Tap: Undo • Hold: Multi-Undo">↶</button>
+        <button id="redoBtn" type="button" class="rail-btn" title="Tap: Redo • Hold: Multi-Redo">↷</button>
+        <button id="mouseToggleBtn" type="button" class="rail-btn" title="Open Mouse Trackpad">PAD</button>
+        <button id="clipBtn" type="button" class="rail-btn" title="Clipboard Drawer">Clip</button>
+        <button id="shortcutsBtn" type="button" class="rail-btn" title="Shortcuts Maker" style="color:var(--amber);">⚡</button>
+        <button id="lockBtn" type="button" class="rail-btn" title="Lock Position & Size">Lock</button>
+        <button id="themeBtn" type="button" class="rail-btn" title="Toggle Light / Dark Mode">☀</button>
+        <button id="hideKbRailBtn" type="button" class="rail-btn" title="Hide Keyboard">⌄</button>
+      </div>
+
+      <div id="mouseRail" class="hidden" aria-label="Mouse controls">
+        <button id="mouseExitBtn" type="button" class="mouse-rail-btn" title="Exit Mouse Mode" aria-label="Exit Mouse Mode">✕</button>
+        <button id="mouseRightBtn" type="button" class="mouse-rail-btn" title="Right Click" aria-label="Right Click">R</button>
+        <button id="mouseLeftBtn" type="button" class="mouse-rail-btn" title="Left Click" aria-label="Left Click">L</button>
+        <button id="mouseScrollBtn" type="button" class="mouse-rail-btn" title="Drag up/down to scroll" aria-label="Scroll">⇅</button>
+      </div>
+    </aside>
+  </section>
+
+  <div id="virtualCursor" class="hidden" aria-hidden="true">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+      <path d="M4 2L20 12L12.5 13.5L9.5 21L4 2Z" fill="#22d3ee" stroke="#090d16" stroke-width="1.8" stroke-linejoin="round"/>
+    </svg>
+  </div>
+
+  <div id="virtualContextMenu" class="hidden" role="menu">
+    <button type="button" class="vcm-btn" data-vcm="selectall">Select All</button>
+    <button type="button" class="vcm-btn" data-vcm="copy">Copy</button>
+    <button type="button" class="vcm-btn" data-vcm="cut">Cut</button>
+    <button type="button" class="vcm-btn" data-vcm="paste">Paste</button>
+    <button type="button" class="vcm-btn" data-vcm="undo">Undo</button>
+    <button type="button" class="vcm-btn" data-vcm="redo">Redo</button>
+  </div>
+
+  <div id="dockSizePopover" class="hidden">
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+      <span style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);">Edge Dock</span>
+      <button id="closeDockPopoverBtn" type="button" class="pop-btn" style="padding:2px 7px;">✕</button>
+    </div>
+    <div class="pop-grid">
+      <button type="button" data-dock="top" class="pop-btn dock-opt-btn">Top</button>
+      <button type="button" data-dock="bottom" class="pop-btn dock-opt-btn">Bottom</button>
+      <button type="button" data-dock="free" class="pop-btn dock-opt-btn">Float</button>
+      <button type="button" data-dock="left" class="pop-btn dock-opt-btn">Left</button>
+      <button type="button" data-dock="right" class="pop-btn dock-opt-btn">Right</button>
+      <button type="button" id="stretchBtn" class="pop-btn">Stretch: OFF</button>
+    </div>
+    <div style="border-top:1px solid var(--border);padding-top:10px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:7px;font-weight:700;">
+        <span>Key Scale</span>
+        <span id="scaleLabel" style="font-variant-numeric:tabular-nums;color:var(--cyan);">100%</span>
+      </div>
+      <div class="pop-row">
+        <button type="button" id="scaleDownBtn" class="pop-btn" style="flex:1;">−</button>
+        <button type="button" data-scale="0.82" class="pop-btn scale-preset" style="flex:1;">S</button>
+        <button type="button" data-scale="1.0" class="pop-btn scale-preset" style="flex:1;">M</button>
+        <button type="button" data-scale="1.2" class="pop-btn scale-preset" style="flex:1;">L</button>
+        <button type="button" id="scaleUpBtn" class="pop-btn" style="flex:1;">+</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      function showErrorBanner(msg) {
+        var b = document.getElementById('errorBanner');
+        var t = document.getElementById('errorBannerText');
+        if (b && t) {
+          t.textContent = 'StickPad Error: ' + msg;
+          b.classList.remove('hidden');
+        }
+      }
+
+      window.onerror = function (message) {
+        showErrorBanner(String(message || 'Unexpected script error'));
+        return false;
+      };
+
+      window.onunhandledrejection = function (evt) {
+        var reason = evt && evt.reason ? (evt.reason.message || String(evt.reason)) : 'Unhandled promise rejection';
+        showErrorBanner(reason);
+      };
+
+      function initStickPad() {
+        /* ============================================================
+           1. Schema-Versioned Storage Helpers (stickpad_v6_)
+           ============================================================ */
+        var STORAGE = {
+          state: 'stickpad_v6_state',
+          snippets: 'stickpad_v6_snippets',
+          shortcuts: 'stickpad_v6_shortcuts',
+          usage: 'stickpad_v6_usage_cache'
+        };
+        var TOP_SAFE = 52;
+        var MAX_UNDO = 120;
+
+        function readJson(key, fallback) {
+          try {
+            var raw = window.localStorage.getItem(key);
+            if (!raw) return fallback;
+            var parsed = JSON.parse(raw);
+            return parsed !== null && typeof parsed === 'object' ? parsed : fallback;
+          } catch (e) {
+            return fallback;
+          }
+        }
+        function writeJson(key, value) {
+          try { window.localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+        }
+
+        /* ============================================================
+           2. DOM References
+           ============================================================ */
+        var errorBanner = document.getElementById('errorBanner');
+        var dismissErrorBtn = document.getElementById('dismissErrorBtn');
+        var statusBadge = document.getElementById('statusBadge');
+        var toggleKbBtn = document.getElementById('toggleKbBtn');
+        var liveVoiceBadge = document.getElementById('liveVoiceBadge');
+        var interimBar = document.getElementById('interimBar');
+        var interimText = document.getElementById('interimText');
+
+        var kb = document.getElementById('keyboard');
+        var dockBadge = document.getElementById('dockBadge');
+        var rightRail = kb.querySelector('.right-rail');
+        var normalRail = document.getElementById('normalRail');
+        var mouseRail = document.getElementById('mouseRail');
+        var modeToggleBtn = document.getElementById('modeToggleBtn');
+        var langToggleBtn = document.getElementById('langToggleBtn');
+        var langEn = document.getElementById('langEn');
+        var langHing = document.getElementById('langHing');
+        var spaceScrubToggleBtn = document.getElementById('spaceScrubToggleBtn');
+        var voiceBtn = document.getElementById('voiceBtn');
+        var undoBtn = document.getElementById('undoBtn');
+        var redoBtn = document.getElementById('redoBtn');
+        var mouseToggleBtn = document.getElementById('mouseToggleBtn');
+        var clipBtn = document.getElementById('clipBtn');
+        var shortcutsBtn = document.getElementById('shortcutsBtn');
+        var dockSizePopover = document.getElementById('dockSizePopover');
+        var closeDockPopoverBtn = document.getElementById('closeDockPopoverBtn');
+        var stretchBtn = document.getElementById('stretchBtn');
+        var scaleLabel = document.getElementById('scaleLabel');
+        var scaleDownBtn = document.getElementById('scaleDownBtn');
+        var scaleUpBtn = document.getElementById('scaleUpBtn');
+        var lockBtn = document.getElementById('lockBtn');
+        var themeBtn = document.getElementById('themeBtn');
+        var hideKbRailBtn = document.getElementById('hideKbRailBtn');
+
+        var mouseExitBtn = document.getElementById('mouseExitBtn');
+        var mouseRightBtn = document.getElementById('mouseRightBtn');
+        var mouseLeftBtn = document.getElementById('mouseLeftBtn');
+        var mouseScrollBtn = document.getElementById('mouseScrollBtn');
+        var trackpadView = document.getElementById('trackpadView');
+        var trackpadSurface = document.getElementById('trackpadSurface');
+        var trackpadSwipeArea = document.getElementById('trackpadSwipeArea');
+        var swipeDirBadge = document.getElementById('swipeDirBadge');
+        var tpTransBtn = document.getElementById('tpTransBtn');
+        var tpSensSlider = document.getElementById('tpSensSlider');
+        var tpSensVal = document.getElementById('tpSensVal');
+        var virtualCursor = document.getElementById('virtualCursor');
+        var virtualContextMenu = document.getElementById('virtualContextMenu');
+
+        var clipboardDrawer = document.getElementById('clipboardDrawer');
+        var saveCurrentClipBtn = document.getElementById('saveCurrentClipBtn');
+        var snippetInput = document.getElementById('snippetInput');
+        var addSnippetBtn = document.getElementById('addSnippetBtn');
+        var closeClipBtn = document.getElementById('closeClipBtn');
+        var snippetList = document.getElementById('snippetList');
+
+        var shortcutsDrawer = document.getElementById('shortcutsDrawer');
+        var closeShortcutsBtn = document.getElementById('closeShortcutsBtn');
+        var shortcutLabelInput = document.getElementById('shortcutLabelInput');
+        var shortcutTypeSelect = document.getElementById('shortcutTypeSelect');
+        var shortcutComboBuilder = document.getElementById('shortcutComboBuilder');
+        var shortcutTextBuilder = document.getElementById('shortcutTextBuilder');
+        var scModCtrl = document.getElementById('scModCtrl');
+        var scModShift = document.getElementById('scModShift');
+        var scModAlt = document.getElementById('scModAlt');
+        var shortcutKeyInput = document.getElementById('shortcutKeyInput');
+        var shortcutComboPreview = document.getElementById('shortcutComboPreview');
+        var addShortcutBtn = document.getElementById('addShortcutBtn');
+        var shortcutValueInput = document.getElementById('shortcutValueInput');
+        var addShortcutTextBtn = document.getElementById('addShortcutTextBtn');
+        var shortcutList = document.getElementById('shortcutList');
+
+        var suggestionBar = document.getElementById('suggestionBar');
+        var punctView = document.getElementById('punctView');
+        var punctGrid = document.getElementById('punctGrid');
+        var qwertyView = document.getElementById('qwertyView');
+        var qwertySwipeWrap = document.getElementById('qwertySwipeWrap');
+        var swipeCanvas = document.getElementById('swipe-canvas');
+        var swipeCtx = swipeCanvas.getContext('2d');
+        var qwertyGrid = document.getElementById('qwertyGrid');
+
+        var snapZones = {
+          top: document.getElementById('snapZoneTop'),
+          bottom: document.getElementById('snapZoneBottom'),
+          left: document.getElementById('snapZoneLeft'),
+          right: document.getElementById('snapZoneRight')
+        };
+        var toastEl = document.getElementById('toast');
+
+        dismissErrorBtn.addEventListener('click', function () {
+          errorBanner.classList.add('hidden');
+        });
+
+        /* ============================================================
+           3. State Variables
+           ============================================================ */
+        var defaultState = {
+          theme: 'dark',
+          visible: true,
+          dockedEdge: 'bottom',
+          stretchDock: false,
+          width: 560,
+          height: 410,
+          x: null,
+          y: null,
+          keyScale: 1.0,
+          locked: false,
+          langMode: 'en',
+          spaceScrub: true,
+          trackpadSensitivity: 1.5,
+          transparent: false
+        };
+        var state = Object.assign({}, defaultState, readJson(STORAGE.state, {}));
+        function saveState() { writeJson(STORAGE.state, state); }
+
+        var snippets = readJson(STORAGE.snippets, []);
+        if (!Array.isArray(snippets)) snippets = [];
+        var shortcuts = readJson(STORAGE.shortcuts, []);
+        if (!Array.isArray(shortcuts)) shortcuts = [];
+
+        var rawUsage = readJson(STORAGE.usage, {});
+        var usageCache = {
+          words: (rawUsage && rawUsage.words && typeof rawUsage.words === 'object') ? rawUsage.words : {},
+          shortcuts: (rawUsage && rawUsage.shortcuts && typeof rawUsage.shortcuts === 'object') ? rawUsage.shortcuts : {}
+        };
+        function saveUsageCache() { writeJson(STORAGE.usage, usageCache); }
+
+        // Tracks any external input/textarea the user focuses on the page
+        var activeInputEl = null;
+        var currentMode = 'punct';
+        var mouseMode = false;
+        var backStatePushed = false;
+
+        var shiftMode = 'off';
+        var lastShiftTap = 0;
+        var ctrlMode = 'off';
+        var lastCtrlTap = 0;
+        var altMode = 'off';
+        var lastAltTap = 0;
+        var shiftBtn = null;
+        var modCtrlBtn = null;
+        var modShiftBtn = null;
+        var modAltBtn = null;
+        var spaceLangLabel = null;
+
+        var scMods = { Ctrl: false, Shift: false, Alt: false };
+        var scComboCapture = false;
+        var lastSwipedInfo = null;
+
+        var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+        var recognition = null;
+        var voiceKeepAlive = false;
+        var voiceRestartTimer = null;
+
+        var undoStack = [''];
+        var redoStack = [];
+
+        /* ============================================================
+           4. Toast & Status Helpers
+           ============================================================ */
+        var toastTimer = null;
+        function showToast(msg) {
+          toastEl.textContent = msg;
+          toastEl.classList.add('show');
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1800);
+        }
+
+        function updateStatusBadge() {
+          if (mouseMode) statusBadge.textContent = 'Trackpad';
+          else if (state.locked) statusBadge.textContent = 'Locked';
+          else statusBadge.textContent = state.langMode === 'hing' ? 'Hinglish' : 'English';
+        }
+
+        /* ============================================================
+           5. Theme, Show/Hide & Focus Management
+           ============================================================ */
+        function applyTheme() {
+          var isLight = state.theme === 'light';
+          document.body.classList.toggle('light', isLight);
+          themeBtn.textContent = isLight ? '☾' : '☀';
+        }
+
+        themeBtn.addEventListener('click', function () {
+          state.theme = state.theme === 'light' ? 'dark' : 'light';
+          saveState();
+          applyTheme();
+          showToast(state.theme === 'light' ? 'Light mode' : 'Dark mode');
+        });
+
+        function showKeyboard() {
+          if (!state.visible) {
+            state.visible = true;
+            saveState();
+            applyLayout();
+            try {
+              if (!backStatePushed && window.history && window.history.pushState) {
+                window.history.pushState({ stickpadOpen: true }, '');
+                backStatePushed = true;
+              }
+            } catch (e) {}
+          }
+        }
+
+        function hideKeyboard() {
+          if (state.visible) {
+            state.visible = false;
+            saveState();
+            applyLayout();
+            dockSizePopover.classList.add('hidden');
+            hideContextMenu();
+            backStatePushed = false;
+          }
+        }
+
+        toggleKbBtn.addEventListener('click', function () { state.visible ? hideKeyboard() : showKeyboard(); });
+        hideKbRailBtn.addEventListener('click', hideKeyboard);
+
+        window.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' && state.visible) hideKeyboard();
+        });
+        window.addEventListener('popstate', function () {
+          backStatePushed = false;
+          if (state.visible) hideKeyboard();
+        });
+
+        // Automatically bind to any text input/textarea the user focuses (including drawer inputs)
+        document.addEventListener('focusin', function (e) {
+          var el = e.target;
+          if (el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && el.type !== 'range' && el.type !== 'checkbox' && el.type !== 'radio'))) {
+            activeInputEl = el;
+            scComboCapture = (el === shortcutKeyInput && !shortcutsDrawer.classList.contains('hidden'));
+            if (!kb.contains(el)) showKeyboard();
+          }
+        });
+
+        function getTarget() {
+          return (activeInputEl && document.body.contains(activeInputEl)) ? activeInputEl : null;
+        }
+
+        /* ============================================================
+           6. Usage Frequency & Recency Cache
+           ============================================================ */
+        function recordWordUsage(rawWord) {
+          var w = String(rawWord || '').trim().toLowerCase();
+          if (!w || w.length < 2 || !/^[a-z]+$/.test(w)) return;
+          var prev = usageCache.words[w];
+          usageCache.words[w] = {
+            count: (prev ? prev.count : 0) + 1,
+            lastUsed: Date.now()
+          };
+          saveUsageCache();
+        }
+        function getShortcutId(sc) {
+          return (sc.type || 'text') + '::' + (sc.label || '') + '::' + (sc.value || '');
+        }
+        function recordShortcutUsage(sc) {
+          if (!sc) return;
+          var id = getShortcutId(sc);
+          var prev = usageCache.shortcuts[id];
+          usageCache.shortcuts[id] = {
+            count: (prev ? prev.count : 0) + 1,
+            lastUsed: Date.now()
+          };
+          saveUsageCache();
+        }
+        function recordLastCompletedWord(t) {
+          if (!t) return;
+          var pos = t.selectionStart != null ? t.selectionStart : t.value.length;
+          var m = t.value.slice(0, pos).match(/([a-zA-Z]{2,})$/);
+          if (m) recordWordUsage(m[1]);
+        }
+
+        /* ============================================================
+           7. Target Text Operations, Undo/Redo & Accelerating Delete
+           ============================================================ */
+        function updateStats() {
+          undoBtn.disabled = undoStack.length <= 1;
+          redoBtn.disabled = redoStack.length === 0;
+        }
+
+        function pushUndo(val) {
+          if (undoStack[undoStack.length - 1] === val) { updateStats(); return; }
+          undoStack.push(val);
+          if (undoStack.length > MAX_UNDO) undoStack.shift();
+          redoStack = [];
+          updateStats();
+        }
+
+        function insertText(str) {
+          var t = getTarget();
+          if (!t) return;
+          if (/^[\s.,!?;:\n]/.test(str)) {
+            recordLastCompletedWord(t);
+          }
+          var s = t.selectionStart != null ? t.selectionStart : t.value.length;
+          var e = t.selectionEnd != null ? t.selectionEnd : t.value.length;
+          var next = t.value.slice(0, s) + str + t.value.slice(e);
+          t.value = next;
+          var p = s + str.length;
+          try { t.setSelectionRange(p, p); } catch (err) {}
+          if (t === shortcutKeyInput) {
+            t.value = t.value.toUpperCase().slice(0, 6);
+            updateShortcutBuilderUI();
+          } else {
+            pushUndo(next);
+            updatePredictionBar();
+          }
+        }
+
+        function deleteOneChar() {
+          var t = getTarget();
+          if (!t) return false;
+          var s = t.selectionStart != null ? t.selectionStart : t.value.length;
+          var e = t.selectionEnd != null ? t.selectionEnd : t.value.length;
+          if (s === 0 && e === 0) return false;
+          var next = s !== e ? t.value.slice(0, s) + t.value.slice(e) : t.value.slice(0, s - 1) + t.value.slice(e);
+          var p = s !== e ? s : s - 1;
+          t.value = next;
+          try { t.setSelectionRange(p, p); } catch (err) {}
+          if (t === shortcutKeyInput) updateShortcutBuilderUI();
+          else { pushUndo(next); updatePredictionBar(); }
+          return true;
+        }
+
+        function deleteForwardChar() {
+          var t = getTarget();
+          if (!t) return false;
+          var s = t.selectionStart != null ? t.selectionStart : t.value.length;
+          var e = t.selectionEnd != null ? t.selectionEnd : t.value.length;
+          if (s === e && s >= t.value.length) return false;
+          var next = s !== e ? t.value.slice(0, s) + t.value.slice(e) : t.value.slice(0, s) + t.value.slice(s + 1);
+          t.value = next;
+          try { t.setSelectionRange(s, s); } catch (err) {}
+          if (t === shortcutKeyInput) updateShortcutBuilderUI();
+          else { pushUndo(next); updatePredictionBar(); }
+          return true;
+        }
+
+        function performUndo(notify) {
+          var t = getTarget();
+          if (!t || undoStack.length <= 1) return false;
+          redoStack.push(undoStack.pop());
+          t.value = undoStack[undoStack.length - 1];
+          updateStats();
+          updatePredictionBar();
+          if (notify) showToast('Undo');
+          return true;
+        }
+
+        function performRedo(notify) {
+          var t = getTarget();
+          if (!t || !redoStack.length) return false;
+          var next = redoStack.pop();
+          undoStack.push(next);
+          t.value = next;
+          updateStats();
+          updatePredictionBar();
+          if (notify) showToast('Redo');
+          return true;
+        }
+
+        // Thumb-Drag Scroll on Right-Side Vertical Toolbar Rail
+        var railDragState = null;
+        var suppressRailClickUntil = 0;
+
+        var undoDelay = null, undoRep = null, undoHeld = false;
+        function stopUndoHold() {
+          clearTimeout(undoDelay); clearInterval(undoRep);
+          undoDelay = null; undoRep = null;
+          undoBtn.classList.remove('is-holding-undo');
+        }
+        var redoDelay = null, redoRep = null, redoHeld = false;
+        function stopRedoHold() {
+          clearTimeout(redoDelay); clearInterval(redoRep);
+          redoDelay = null; redoRep = null;
+          redoBtn.classList.remove('is-holding-undo');
+        }
+
+        rightRail.addEventListener('pointerdown', function (e) {
+          if (mouseMode) return;
+          if (e.target.closest('.rail-grip')) return;
+          railDragState = {
+            id: e.pointerId,
+            startY: e.clientY,
+            startScrollTop: rightRail.scrollTop,
+            moved: false
+          };
+        });
+        rightRail.addEventListener('pointermove', function (e) {
+          if (!railDragState || e.pointerId !== railDragState.id || mouseMode) return;
+          var dy = e.clientY - railDragState.startY;
+          if (Math.abs(dy) > 6) {
+            railDragState.moved = true;
+            stopUndoHold();
+            stopRedoHold();
+            rightRail.scrollTop = railDragState.startScrollTop - dy;
+          }
+        });
+        function finishRailDrag(e) {
+          if (!railDragState || (e && e.pointerId !== railDragState.id)) return;
+          if (railDragState.moved) {
+            suppressRailClickUntil = Date.now() + 120;
+          }
+          railDragState = null;
+        }
+        rightRail.addEventListener('pointerup', finishRailDrag);
+        rightRail.addEventListener('pointercancel', finishRailDrag);
+        rightRail.addEventListener('click', function (e) {
+          if (Date.now() < suppressRailClickUntil) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+        }, true);
+
+        // Tap vs Hold Undo & Redo
+        undoBtn.addEventListener('pointerdown', function () {
+          if (undoStack.length <= 1) return;
+          stopUndoHold(); undoHeld = false;
+          undoBtn.classList.add('is-holding-undo');
+          undoDelay = setTimeout(function () {
+            if (railDragState && railDragState.moved) return;
+            undoHeld = true;
+            undoRep = setInterval(function () {
+              if (!performUndo(false)) { stopUndoHold(); showToast('Start of history'); }
+            }, 110);
+          }, 380);
+        });
+        undoBtn.addEventListener('pointerup', function () {
+          var h = undoHeld;
+          var wasScroll = railDragState && railDragState.moved;
+          stopUndoHold();
+          if (!h && !wasScroll) performUndo(true);
+        });
+        undoBtn.addEventListener('pointercancel', stopUndoHold);
+
+        redoBtn.addEventListener('pointerdown', function () {
+          if (!redoStack.length) return;
+          stopRedoHold(); redoHeld = false;
+          redoBtn.classList.add('is-holding-undo');
+          redoDelay = setTimeout(function () {
+            if (railDragState && railDragState.moved) return;
+            redoHeld = true;
+            redoRep = setInterval(function () {
+              if (!performRedo(false)) { stopRedoHold(); showToast('Latest state'); }
+            }, 110);
+          }, 380);
+        });
+        redoBtn.addEventListener('pointerup', function () {
+          var h = redoHeld;
+          var wasScroll = railDragState && railDragState.moved;
+          stopRedoHold();
+          if (!h && !wasScroll) performRedo(true);
+        });
+        redoBtn.addEventListener('pointercancel', stopRedoHold);
+
+        // Accelerating Backspace & Forward Delete (360ms delay, 65ms -> 28ms)
+        var bkDelay = null, bkStep = null, bkBtn = null, bkPid = null;
+        function stopBkHold() {
+          clearTimeout(bkDelay); clearTimeout(bkStep);
+          bkDelay = null; bkStep = null; bkPid = null;
+          if (bkBtn) { bkBtn.classList.remove('is-deleting'); bkBtn = null; }
+        }
+        function startBkHold(btn, e, fn) {
+          e.preventDefault(); e.stopPropagation(); stopBkHold();
+          lastSwipedInfo = null; bkBtn = btn; bkPid = e.pointerId;
+          btn.classList.add('is-deleting');
+          try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+          if (!fn()) return;
+          var interval = 65;
+          function tick() {
+            if (!bkBtn || !fn()) return stopBkHold();
+            interval = Math.max(28, interval - 4);
+            bkStep = setTimeout(tick, interval);
+          }
+          bkDelay = setTimeout(tick, 360);
+        }
+        kb.addEventListener('pointerdown', function (e) {
+          var b = e.target.closest('button[data-action="backspace"]');
+          if (b) return startBkHold(b, e, deleteOneChar);
+          var d = e.target.closest('button[data-action="delete"]');
+          if (d) return startBkHold(d, e, deleteForwardChar);
+        });
+        window.addEventListener('pointerup', function (e) {
+          if (bkBtn && (bkPid === null || e.pointerId === bkPid)) stopBkHold();
+        });
+        window.addEventListener('pointercancel', stopBkHold);
+        window.addEventListener('blur', stopBkHold);
+
+        /* ============================================================
+           8. Mouse Trackpad Mode (0.4x – 5.0x Sensitivity)
+           ============================================================ */
+        var cursorX = Math.round((window.innerWidth || 800) / 2);
+        var cursorY = Math.round((window.innerHeight || 600) * 0.35);
+
+        function updateCursorPos() {
+          var vw = window.innerWidth || 800;
+          var vh = window.innerHeight || 600;
+          cursorX = Math.max(4, Math.min(vw - 4, cursorX));
+          cursorY = Math.max(4, Math.min(vh - 4, cursorY));
+          virtualCursor.style.left = cursorX + 'px';
+          virtualCursor.style.top = cursorY + 'px';
+        }
+        function spawnPulse() {
+          var p = document.createElement('div');
+          p.className = 'cursor-pulse';
+          p.style.left = cursorX + 'px';
+          p.style.top = cursorY + 'px';
+          document.body.appendChild(p);
+          setTimeout(function () { if (p.parentNode) p.parentNode.removeChild(p); }, 420);
+        }
+        function hideContextMenu() { virtualContextMenu.classList.add('hidden'); }
+
+        function setMouseMode(enable) {
+          mouseMode = !!enable;
+          hideContextMenu();
+          if (mouseMode) {
+            clipboardDrawer.classList.add('hidden');
+            shortcutsDrawer.classList.add('hidden');
+            suggestionBar.classList.add('hidden');
+            punctView.classList.add('hidden');
+            qwertyView.classList.add('hidden');
+            trackpadView.classList.remove('hidden');
+            normalRail.classList.add('hidden');
+            mouseRail.classList.remove('hidden');
+            virtualCursor.classList.remove('hidden');
+            updateCursorPos();
+            showToast('Mouse Trackpad ON');
+          } else {
+            trackpadView.classList.add('hidden');
+            mouseRail.classList.add('hidden');
+            normalRail.classList.remove('hidden');
+            virtualCursor.classList.add('hidden');
+            setMode(currentMode);
+          }
+          updateStatusBadge();
+        }
+
+        function triggerLeftClick() {
+          hideContextMenu();
+          spawnPulse();
+          var el = document.elementFromPoint(cursorX, cursorY);
+          if (el && el !== trackpadSurface && el !== trackpadSwipeArea && el !== virtualCursor && !kb.contains(el)) {
+            isDispatchingSynthetic = true;
+            try {
+              if (typeof el.focus === 'function') el.focus();
+              el.click();
+            } catch (e) {
+            } finally {
+              isDispatchingSynthetic = false;
+            }
+          }
+        }
+        function triggerRightClick() {
+          spawnPulse();
+          var vw = window.innerWidth || 800;
+          var vh = window.innerHeight || 600;
+          virtualContextMenu.style.left = Math.max(8, Math.min(vw - 148, cursorX)) + 'px';
+          virtualContextMenu.style.top = Math.max(TOP_SAFE + 4, Math.min(vh - 210, cursorY)) + 'px';
+          virtualContextMenu.classList.remove('hidden');
+        }
+
+        mouseToggleBtn.addEventListener('click', function () { setMouseMode(true); });
+        mouseExitBtn.addEventListener('click', function () { setMouseMode(false); });
+        mouseLeftBtn.addEventListener('click', triggerLeftClick);
+        mouseRightBtn.addEventListener('click', triggerRightClick);
+
+        virtualContextMenu.addEventListener('click', function (e) {
+          var btn = e.target.closest('[data-vcm]');
+          if (!btn) return;
+          var action = btn.dataset.vcm;
+          hideContextMenu();
+          if (action === 'copy') executeKeyCombo('Ctrl+C');
+          else if (action === 'paste') executeKeyCombo('Ctrl+V');
+          else if (action === 'cut') executeKeyCombo('Ctrl+X');
+          else if (action === 'selectall') executeKeyCombo('Ctrl+A');
+          else if (action === 'undo') performUndo(true);
+          else if (action === 'redo') performRedo(true);
+        });
+
+        var isDispatchingSynthetic = false;
+        var tpState = null;
+        trackpadSurface.addEventListener('pointerdown', function (e) {
+          if (isDispatchingSynthetic) return;
+          e.preventDefault(); hideContextMenu();
+          tpState = { id: e.pointerId, lastX: e.clientX, lastY: e.clientY, moved: false };
+          try { trackpadSurface.setPointerCapture(e.pointerId); } catch (err) {}
+        });
+        trackpadSurface.addEventListener('pointermove', function (e) {
+          if (isDispatchingSynthetic || !tpState || e.pointerId !== tpState.id) return;
+          var dx = e.clientX - tpState.lastX;
+          var dy = e.clientY - tpState.lastY;
+          if (Math.abs(dx) > 1.5 || Math.abs(dy) > 1.5) tpState.moved = true;
+          tpState.lastX = e.clientX; tpState.lastY = e.clientY;
+          cursorX += dx * state.trackpadSensitivity;
+          cursorY += dy * state.trackpadSensitivity;
+          updateCursorPos();
+        });
+        function endTrackpad(e) {
+          if (e && e.pointerId != null) {
+            try { trackpadSurface.releasePointerCapture(e.pointerId); } catch (err) {}
+          }
+          if (!tpState || (e && e.pointerId !== tpState.id)) return;
+          var wasTap = !tpState.moved;
+          tpState = null;
+          if (wasTap) triggerLeftClick();
+        }
+        trackpadSurface.addEventListener('pointerup', endTrackpad);
+        trackpadSurface.addEventListener('pointercancel', endTrackpad);
+
+        // 25% Swipe Area: uses virtual cursor (cursorX, cursorY) as origin
+        var swipeOriginState = null;
+        var swipeBadgeTimer = null;
+        var swipeArrowsEl = trackpadSwipeArea ? trackpadSwipeArea.querySelector('.swipe-area-arrows') : null;
+
+        function showSwipeDirBadge(text, dir) {
+          if (swipeDirBadge) {
+            swipeDirBadge.textContent = text;
+            swipeDirBadge.classList.add('show');
+            clearTimeout(swipeBadgeTimer);
+            swipeBadgeTimer = setTimeout(function () {
+              swipeDirBadge.classList.remove('show');
+            }, 650);
+          }
+          if (swipeArrowsEl) {
+            var tx = dir === 'left' ? -6 : (dir === 'right' ? 6 : 0);
+            var ty = dir === 'up' ? -4 : (dir === 'down' ? 4 : 0);
+            swipeArrowsEl.style.transform = 'translate(' + tx + 'px,' + ty + 'px)';
+            setTimeout(function () {
+              if (swipeArrowsEl) swipeArrowsEl.style.transform = '';
+            }, 180);
+          }
+        }
+
+        function simulateSwipeFromCursor(dir) {
+          var target = document.elementFromPoint(cursorX, cursorY);
+          if (!target || target === virtualCursor || kb.contains(target)) target = document.body;
+
+          spawnPulse();
+
+          isDispatchingSynthetic = true;
+          try {
+            var wheelDeltaX = dir === 'left' ? 120 : (dir === 'right' ? -120 : 0);
+            var wheelDeltaY = dir === 'up' ? 120 : (dir === 'down' ? -120 : 0);
+            target.dispatchEvent(new WheelEvent('wheel', {
+              deltaX: wheelDeltaX,
+              deltaY: wheelDeltaY,
+              clientX: cursorX,
+              clientY: cursorY,
+              bubbles: true,
+              cancelable: true
+            }));
+          } catch (e) {
+          } finally {
+            isDispatchingSynthetic = false;
+          }
+
+          if (dir === 'up' || dir === 'down') {
+            var scrollAmtY = dir === 'up' ? 120 : -120;
+            var scroller = target;
+            var scrolled = false;
+            while (scroller && scroller !== document.body && scroller !== document.documentElement) {
+              if (scroller.scrollHeight > scroller.clientHeight + 2) {
+                var prevTop = scroller.scrollTop;
+                scroller.scrollTop += scrollAmtY;
+                if (scroller.scrollTop !== prevTop) { scrolled = true; break; }
+              }
+              scroller = scroller.parentElement;
+            }
+            if (!scrolled) {
+              try { window.scrollBy(0, scrollAmtY); } catch (e) {}
+            }
+          } else {
+            var scrollAmtX = dir === 'left' ? 120 : -120;
+            var scrollerX = target;
+            var scrolledX = false;
+            while (scrollerX && scrollerX !== document.body && scrollerX !== document.documentElement) {
+              if (scrollerX.scrollWidth > scrollerX.clientWidth + 2) {
+                var prevLeft = scrollerX.scrollLeft;
+                scrollerX.scrollLeft += scrollAmtX;
+                if (scrollerX.scrollLeft !== prevLeft) { scrolledX = true; break; }
+              }
+              scrollerX = scrollerX.parentElement;
+            }
+            if (!scrolledX) {
+              try { window.scrollBy(scrollAmtX, 0); } catch (e) {}
+            }
+          }
+
+          var label = dir.charAt(0).toUpperCase() + dir.slice(1);
+          showSwipeDirBadge('Swipe ' + label, dir);
+        }
+
+        function simulateFingertipTouchAtCursor() {
+          hideContextMenu();
+          spawnPulse();
+          var target = document.elementFromPoint(cursorX, cursorY);
+          if (!target || target === trackpadSurface || target === trackpadSwipeArea || target === virtualCursor || kb.contains(target)) {
+            showSwipeDirBadge('Touch', null);
+            showToast('Touch at cursor');
+            return;
+          }
+          isDispatchingSynthetic = true;
+          try {
+            try {
+              if (typeof Touch === 'function' && typeof TouchEvent === 'function') {
+                var touchObj = new Touch({
+                  identifier: Date.now() % 100000,
+                  target: target,
+                  clientX: cursorX,
+                  clientY: cursorY,
+                  radiusX: 12,
+                  radiusY: 12,
+                  rotationAngle: 0,
+                  force: 1
+                });
+                target.dispatchEvent(new TouchEvent('touchstart', {
+                  touches: [touchObj],
+                  targetTouches: [touchObj],
+                  changedTouches: [touchObj],
+                  bubbles: true,
+                  cancelable: true
+                }));
+                target.dispatchEvent(new TouchEvent('touchend', {
+                  touches: [],
+                  targetTouches: [],
+                  changedTouches: [touchObj],
+                  bubbles: true,
+                  cancelable: true
+                }));
+              }
+            } catch (err) {}
+            try {
+              if (typeof PointerEvent === 'function') {
+                target.dispatchEvent(new PointerEvent('pointerdown', {
+                  clientX: cursorX,
+                  clientY: cursorY,
+                  pointerType: 'touch',
+                  bubbles: true,
+                  cancelable: true
+                }));
+                target.dispatchEvent(new PointerEvent('pointerup', {
+                  clientX: cursorX,
+                  clientY: cursorY,
+                  pointerType: 'touch',
+                  bubbles: true,
+                  cancelable: true
+                }));
+              }
+            } catch (err) {}
+            try {
+              if (typeof target.focus === 'function') target.focus();
+              target.click();
+            } catch (err) {}
+          } finally {
+            isDispatchingSynthetic = false;
+          }
+          showSwipeDirBadge('Touch', null);
+          showToast('Fingertip touch at cursor');
+        }
+
+        if (trackpadSwipeArea) {
+          trackpadSwipeArea.addEventListener('pointerdown', function (e) {
+            if (isDispatchingSynthetic) return;
+            e.preventDefault();
+            hideContextMenu();
+            swipeOriginState = { id: e.pointerId, startX: e.clientX, startY: e.clientY, triggered: false };
+            trackpadSwipeArea.classList.add('is-swiping');
+            try { trackpadSwipeArea.setPointerCapture(e.pointerId); } catch (err) {}
+          });
+
+          trackpadSwipeArea.addEventListener('pointermove', function (e) {
+            if (isDispatchingSynthetic || !swipeOriginState || e.pointerId !== swipeOriginState.id) return;
+            var dx = e.clientX - swipeOriginState.startX;
+            var dy = e.clientY - swipeOriginState.startY;
+            if (!swipeOriginState.triggered && (Math.abs(dx) >= 24 || Math.abs(dy) >= 24)) {
+              var dir = Math.abs(dx) > Math.abs(dy)
+                ? (dx < 0 ? 'left' : 'right')
+                : (dy < 0 ? 'up' : 'down');
+              swipeOriginState.triggered = true;
+              simulateSwipeFromCursor(dir);
+            }
+          });
+
+          function endSwipeOrigin(e) {
+            if (e && e.pointerId != null) {
+              try { trackpadSwipeArea.releasePointerCapture(e.pointerId); } catch (err) {}
+            }
+            if (!swipeOriginState || (e && e.pointerId !== swipeOriginState.id)) return;
+            if (!swipeOriginState.triggered && e) {
+              var dx = e.clientX - swipeOriginState.startX;
+              var dy = e.clientY - swipeOriginState.startY;
+              if (Math.abs(dx) >= 12 || Math.abs(dy) >= 12) {
+                var dir = Math.abs(dx) > Math.abs(dy)
+                  ? (dx < 0 ? 'left' : 'right')
+                  : (dy < 0 ? 'up' : 'down');
+                simulateSwipeFromCursor(dir);
+              } else {
+                simulateFingertipTouchAtCursor();
+              }
+            }
+            swipeOriginState = null;
+            trackpadSwipeArea.classList.remove('is-swiping');
+          }
+
+          trackpadSwipeArea.addEventListener('pointerup', endSwipeOrigin);
+          trackpadSwipeArea.addEventListener('pointercancel', endSwipeOrigin);
+        }
+
+        function applyTransparency() {
+          var isTrans = !!state.transparent;
+          kb.classList.toggle('is-transparent', isTrans);
+          if (tpTransBtn) tpTransBtn.classList.toggle('active', isTrans);
+        }
+
+        tpTransBtn.addEventListener('click', function () {
+          state.transparent = !state.transparent;
+          saveState();
+          applyTransparency();
+          showToast(state.transparent ? 'Transparent mode ON' : 'Transparent mode OFF');
+        });
+
+        function applyTrackpadSensitivity(val) {
+          var c = Math.max(0.4, Math.min(5.0, Number(val) || 1.5));
+          state.trackpadSensitivity = Math.round(c * 10) / 10;
+          tpSensSlider.value = String(state.trackpadSensitivity);
+          tpSensVal.textContent = state.trackpadSensitivity.toFixed(1) + 'x';
+        }
+        tpSensSlider.addEventListener('input', function () {
+          applyTrackpadSensitivity(tpSensSlider.value);
+          saveState();
+        });
+
+        var scrollerState = null;
+        mouseScrollBtn.addEventListener('pointerdown', function (e) {
+          e.preventDefault(); e.stopPropagation();
+          scrollerState = { id: e.pointerId, lastY: e.clientY };
+          mouseScrollBtn.classList.add('active');
+          try { mouseScrollBtn.setPointerCapture(e.pointerId); } catch (err) {}
+        });
+        mouseScrollBtn.addEventListener('pointermove', function (e) {
+          if (!scrollerState || e.pointerId !== scrollerState.id) return;
+          var dy = e.clientY - scrollerState.lastY;
+          scrollerState.lastY = e.clientY;
+          try { window.scrollBy(0, dy * 1.5); } catch (err) {}
+        });
+        function endScroller() {
+          scrollerState = null;
+          mouseScrollBtn.classList.remove('active');
+        }
+        mouseScrollBtn.addEventListener('pointerup', endScroller);
+        mouseScrollBtn.addEventListener('pointercancel', endScroller);
+
+        /* ============================================================
+           9. Clipboard Drawer
+           ============================================================ */
+        function renderSnippets() {
+          snippetList.innerHTML = '';
+          if (!snippets.length) {
+            snippetList.innerHTML = '<span style="font-size:11px;color:var(--text-muted);">No snippets saved.</span>';
+            return;
+          }
+          snippets.forEach(function (text, i) {
+            var chip = document.createElement('div');
+            chip.className = 'chip';
+            var b = document.createElement('button');
+            b.type = 'button'; b.className = 'chip-btn'; b.textContent = text;
+            b.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+            b.addEventListener('click', function () { insertText(text); });
+            var d = document.createElement('button');
+            d.type = 'button'; d.className = 'chip-del'; d.textContent = '×';
+            d.addEventListener('click', function () {
+              snippets.splice(i, 1);
+              writeJson(STORAGE.snippets, snippets);
+              renderSnippets();
+            });
+            chip.append(b, d);
+            snippetList.appendChild(chip);
+          });
+        }
+        function addSnippet(text) {
+          var clean = (text || '').trim();
+          if (!clean) return;
+          snippets = [clean].concat(snippets.filter(function (s) { return s !== clean; })).slice(0, 24);
+          writeJson(STORAGE.snippets, snippets);
+          renderSnippets();
+        }
+        clipBtn.addEventListener('click', function () {
+          var opening = clipboardDrawer.classList.contains('hidden');
+          clipboardDrawer.classList.toggle('hidden');
+          if (opening) { shortcutsDrawer.classList.add('hidden'); renderSnippets(); setMode(currentMode); }
+        });
+        closeClipBtn.addEventListener('click', function () { clipboardDrawer.classList.add('hidden'); });
+        saveCurrentClipBtn.addEventListener('click', function () {
+          var t = getTarget();
+          var sel = t ? t.value.slice(t.selectionStart, t.selectionEnd).trim() : '';
+          var target = sel || (t ? t.value.trim() : '');
+          if (!target) return showToast('Nothing to save');
+          addSnippet(target); showToast('Saved to clipboard');
+        });
+        addSnippetBtn.addEventListener('click', function () {
+          if (!snippetInput.value.trim()) return;
+          addSnippet(snippetInput.value); snippetInput.value = ''; showToast('Snippet added');
+        });
+
+        /* ============================================================
+           10. Two-Column Shortcut Maker (Lazy QWERTY Reveal)
+           ============================================================ */
+        function updateShortcutBuilderUI() {
+          var isCombo = shortcutTypeSelect.value === 'combo';
+          shortcutComboBuilder.classList.toggle('hidden', !isCombo);
+          shortcutTextBuilder.classList.toggle('hidden', isCombo);
+          scModCtrl.classList.toggle('mod-ctrl-locked', scMods.Ctrl);
+          scModShift.classList.toggle('shift-caps', scMods.Shift);
+          scModAlt.classList.toggle('mod-alt-locked', scMods.Alt);
+          var parts = [];
+          if (scMods.Ctrl) parts.push('Ctrl');
+          if (scMods.Shift) parts.push('Shift');
+          if (scMods.Alt) parts.push('Alt');
+          if (shortcutKeyInput.value.trim()) parts.push(shortcutKeyInput.value.trim().toUpperCase());
+          shortcutComboPreview.textContent = parts.join('+');
+        }
+        function setShortcutKeysVisible(showKeys) {
+          if (showKeys) {
+            shortcutsDrawer.classList.remove('sc-drawer-full');
+            shortcutsDrawer.classList.add('sc-drawer-compact');
+            suggestionBar.classList.remove('hidden');
+            if (currentMode === 'qwerty') {
+              qwertyView.classList.remove('hidden');
+              punctView.classList.add('hidden');
+              resizeSwipeCanvas();
+            } else {
+              punctView.classList.remove('hidden');
+              qwertyView.classList.add('hidden');
+            }
+            updatePredictionBar();
+          } else {
+            shortcutsDrawer.classList.add('sc-drawer-full');
+            shortcutsDrawer.classList.remove('sc-drawer-compact');
+            suggestionBar.classList.add('hidden');
+            punctView.classList.add('hidden');
+            qwertyView.classList.add('hidden');
+          }
+        }
+        function executeKeyCombo(comboStr) {
+          var parts = comboStr.toUpperCase().split('+').map(function (p) { return p.trim(); }).filter(Boolean);
+          var hasCtrl = parts.indexOf('CTRL') >= 0 || parts.indexOf('CONTROL') >= 0;
+          var hasAlt = parts.indexOf('ALT') >= 0;
+          var hasShift = parts.indexOf('SHIFT') >= 0;
+          var key = '';
+          for (var i = 0; i < parts.length; i++) {
+            if (['CTRL', 'CONTROL', 'ALT', 'SHIFT'].indexOf(parts[i]) === -1) { key = parts[i]; break; }
+          }
+          var t = getTarget();
+          if (hasCtrl && !hasAlt) {
+            if (key === 'A' && t) { t.focus(); t.select(); return showToast('Select All (Ctrl+A)'); }
+            if (key === 'C' && t) {
+              var sel = t.value.slice(t.selectionStart, t.selectionEnd);
+              if (!sel) return showToast('Nothing selected');
+              addSnippet(sel);
+              try { document.execCommand('copy'); } catch (e) {}
+              return showToast('Copied (Ctrl+C)');
+            }
+            if (key === 'X' && t) {
+              var s = t.selectionStart || 0, e = t.selectionEnd || 0;
+              var cut = t.value.slice(s, e);
+              if (!cut) return showToast('Nothing selected');
+              addSnippet(cut);
+              t.value = t.value.slice(0, s) + t.value.slice(e);
+              try { t.setSelectionRange(s, s); } catch (err) {}
+              pushUndo(t.value);
+              return showToast('Cut (Ctrl+X)');
+            }
+            if (key === 'V') {
+              if (!snippets.length) return showToast('Clipboard empty');
+              insertText(snippets[0]); return showToast('Pasted (Ctrl+V)');
+            }
+            if (key === 'Z') { hasShift ? performRedo(true) : performUndo(true); return; }
+            if (key === 'Y') return performRedo(true);
+          }
+          showToast('Combo: ' + comboStr);
+        }
+        function renderShortcuts() {
+          shortcutList.innerHTML = '';
+          if (!shortcuts.length) {
+            shortcutList.innerHTML = '<span style="font-size:11px;color:var(--text-muted);">No shortcuts yet.</span>';
+            return;
+          }
+          shortcuts.forEach(function (sc, i) {
+            var chip = document.createElement('div');
+            chip.className = 'chip';
+            var b = document.createElement('button');
+            b.type = 'button'; b.className = 'chip-btn';
+            var labelText = (sc.label || '').trim();
+            b.textContent = labelText ? labelText : sc.value;
+            b.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+            b.addEventListener('click', function () {
+              recordShortcutUsage(sc);
+              if (sc.type === 'combo') executeKeyCombo(sc.value);
+              else insertText(sc.value);
+              updatePredictionBar();
+            });
+            var d = document.createElement('button');
+            d.type = 'button'; d.className = 'chip-del'; d.textContent = '×';
+            d.addEventListener('click', function () {
+              shortcuts.splice(i, 1);
+              writeJson(STORAGE.shortcuts, shortcuts);
+              renderShortcuts();
+              updatePredictionBar();
+            });
+            chip.append(b, d);
+            shortcutList.appendChild(chip);
+          });
+        }
+        shortcutsBtn.addEventListener('click', function () {
+          var opening = shortcutsDrawer.classList.contains('hidden');
+          shortcutsDrawer.classList.toggle('hidden');
+          if (opening) {
+            clipboardDrawer.classList.add('hidden');
+            renderShortcuts(); updateShortcutBuilderUI(); setShortcutKeysVisible(false);
+          } else {
+            scComboCapture = false; setMode(currentMode);
+          }
+        });
+        closeShortcutsBtn.addEventListener('click', function () {
+          shortcutsDrawer.classList.add('hidden'); scComboCapture = false; setMode(currentMode);
+        });
+        shortcutTypeSelect.addEventListener('change', updateShortcutBuilderUI);
+        [scModCtrl, scModShift, scModAlt].forEach(function (btn) {
+          btn.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+          btn.addEventListener('click', function (e) {
+            e.preventDefault();
+            scMods[btn.dataset.scMod] = !scMods[btn.dataset.scMod];
+            updateShortcutBuilderUI(); shortcutKeyInput.focus();
+          });
+        });
+        [shortcutLabelInput, shortcutKeyInput, shortcutValueInput].forEach(function (inp) {
+          inp.addEventListener('focus', function () {
+            if (!shortcutsDrawer.classList.contains('hidden')) {
+              currentMode = 'qwerty'; modeToggleBtn.textContent = '!#';
+              setShortcutKeysVisible(true);
+            }
+          });
+        });
+        shortcutKeyInput.addEventListener('input', function () {
+          shortcutKeyInput.value = shortcutKeyInput.value.toUpperCase();
+          updateShortcutBuilderUI();
+        });
+        addShortcutBtn.addEventListener('click', function () {
+          var key = shortcutKeyInput.value.trim().toUpperCase();
+          if (!key) return showToast('Enter a key');
+          var parts = [];
+          if (scMods.Ctrl) parts.push('Ctrl');
+          if (scMods.Shift) parts.push('Shift');
+          if (scMods.Alt) parts.push('Alt');
+          parts.push(key);
+          var value = parts.join('+');
+          var label = shortcutLabelInput.value.trim();
+          shortcuts.unshift({ label: label, type: 'combo', value: value });
+          writeJson(STORAGE.shortcuts, shortcuts);
+          renderShortcuts();
+          shortcutLabelInput.value = ''; shortcutKeyInput.value = '';
+          scMods = { Ctrl: false, Shift: false, Alt: false };
+          scComboCapture = false; updateShortcutBuilderUI(); setShortcutKeysVisible(false);
+          updatePredictionBar();
+          showToast('Saved ' + (label || value));
+        });
+        addShortcutTextBtn.addEventListener('click', function () {
+          var value = shortcutValueInput.value.trim();
+          if (!value) return showToast('Enter text snippet');
+          var label = shortcutLabelInput.value.trim();
+          shortcuts.unshift({ label: label, type: 'text', value: value });
+          writeJson(STORAGE.shortcuts, shortcuts);
+          renderShortcuts();
+          shortcutLabelInput.value = ''; shortcutValueInput.value = '';
+          setShortcutKeysVisible(false);
+          updatePredictionBar();
+          showToast('Saved shortcut');
+        });
+
+        /* ============================================================
+           11. Dictionaries, Punctuation Grid & Symmetrical QWERTY
+           ============================================================ */
+        var EN_WORDS = [
+          'the','be','to','of','and','a','in','that','have','it','for','not','on','with','he','as','you','do','at',
+          'this','but','his','by','from','they','we','say','her','she','or','an','will','my','one','all','would',
+          'there','their','what','so','up','out','if','about','who','get','which','go','me','when','make','can',
+          'like','time','no','just','him','know','take','people','into','year','your','good','some','could','them',
+          'hello','hi','ho','hey','ye','yes','thanks','thank','please','sorry','okay','ok','sure','maybe','today','tomorrow',
+          'morning','night','friend','home','tablet','screen','voice','swipe','fast','easy','help','send','write','type',
+          'because','between','children','company','country','different','important','information','interest','keyboard',
+          'language','message','nothing','number','perfect','person','picture','problem','program','project','question',
+          'really','remember','school','second','should','something','special','starting','support','system','together',
+          'understand','welcome','without','wonderful','working','writing','yesterday',
+          'world','typing','better','calibration','accuracy','letter','handle','example','always','everything',
+          'computer','application','evening','afternoon','tonight','great','awesome','answer','through','around',
+          'before','after','again','still','here','where','while','above','below','first','third','little','large',
+          'small','right','wrong','start','stop','check','read','open','close','save','edit','delete','clear','copy',
+          'paste','undo','redo','move','press','hold','drag','click','scroll','touch','is','us','am',
+          'happy','middle','bubble','bottle','apple','coffee','pizza','summer','dinner','winner','runner','funny',
+          'sunny','penny','bunny','kitty','pretty','sitting','getting','running','stopping','shopping','planning',
+          'beginning','happening','account','address','agree','allow','appear','arrange','assess','assist','assume',
+          'attack','attend','attract','battle','billion','blossom','borrow','bottom','brilliant','butter','button',
+          'cabbage','carry','cattle','cell','challenge','channel','classic','collect','college','command','comment',
+          'common','connect','correct','cotton','current','dagger','degree','dessert','difficult','dollar','drizzle',
+          'effect','effort','error','essay','essential','excellent','express','fall','fellow','follow','football',
+          'free','freedom','gallery','giraffe','grammar','granny','green','grill','gutter','hammer','hidden','hobby',
+          'hollow','horror','hurry','illegal','illness','image','immediate','immune','impress','inner','innocent',
+          'issue','jelly','kitten','ladder','lesson','lobby','luggage','mammal','manner','marry','massive','mattress',
+          'million','mirror','mission','muffler','narrow','needed','noodle','occur','offer','office','official','onion',
+          'oppose','opposite','parallel','parrot','passion','pattern','pepper','pillow','pocket','possible','potter',
+          'power','process','progress','puzzle','rabbit','recommend','ribbon','riddle','ripple','robber','rocket',
+          'rubber','saddle','scatter','scissors','season','secret','seed','seem','seen','sell','session','settle',
+          'shallow','sheet','shell','shipping','sill','silly','skill','sleep','sleeve','slipper','smell','smooth',
+          'soccer','speed','spell','spill','spoon','squirrel','staff','stairwell','steep','stool','street','stress',
+          'success','sudden','suffer','suggest','supply','suppose','surround','sweet','swimmer','tall','tattoo','teen',
+          'tennis','terrible','thriller','till','tissue','toggle','tool','tooth','traffic','tree','trigger','trolley',
+          'tunnel','umbrella','upper','valley','vanilla','village','wall','wallet','wedding','wheel','whistle','willow',
+          'window','wobble','wood','wool','worry','yellow','zipper','zoo','zoom','look','book','cook','hook','took',
+          'shook','food','mood','room','boom','soon','moon','noon','pool','cool','fool','roof','root','boot','foot',
+          'door','floor','poor','blood','flood','see','bee','fee','knee','three','need','feed','weed','deed','deep',
+          'keep','weep','sheep','sweep','week','seek','peek','meek','leek','feel','heel','peel','reel','steel','deem',
+          'teem','keen','been','queen','meet','feet','beet','fleet','greet','ball','call','hall','mall','stall','bell',
+          'dell','fell','hell','tell','well','yell','swell','bill','fill','gill','hill','kill','mill','pill','chill',
+          'drill','thrill','doll','poll','roll','toll','bull','dull','full','gull','hull','lull','null','pull','add',
+          'odd','egg','off','less','mess','boss','loss','moss','toss','cross','floss','gloss','gross','kiss','miss',
+          'hiss','bliss','pass','bass','lass','mass','class','glass','grass','brass','dress','bless','chess','guess',
+          'fuzz','buzz','jazz'
+        ];
+        var HING_WORDS = [
+          'hai','hain','nahi','nahin','haan','kya','kaise','kahan','kyun','kab','matlab','yaar','bhai','achha','accha',
+          'theek','thik','bahut','bohot','karna','karte','karni','karo','kardo','hona','hoga','hogi','honge','raha',
+          'rahi','rahe','mein','main','mai','mera','meri','mere','tera','teri','tere','aap','tum','hum','woh','yeh',
+          'sab','kuch','aur','lekin','magar','agar','to','toh','bhi','ab','abhi','jab','tab','kal','aaj','subah','raat',
+          'dost','kaam','samay','waqt','samajh','pata','chalo','dekho','suno','bolo','milte','shukriya','namaste',
+          'kar','de','le','ja','aa','ho','se','ko','ka','ki','ke','ne','pe','par','tha','thi','hua','hui','hue',
+          'diya','liya','gaya','gayi','gaye','baat','ghar','naam','din','dil','yaad',
+          'pakka','kachha','sachha','mitti','chutti','batti','patti','lassi','rassi','gaddi','haddi','tatti','gussa',
+          'kissa','hissa','ammi','abbu','allah','billa','billi','chilla','dhakka','thakka','jhatka','mukka','tukka',
+          'sukka','lukka','chakkar','takkar','makkar','dabbang','dabba','abba','jhanda','danda','banda','ganda',
+          'thanda','bhatta','katta','satta','patta','gatta','latta','matta','natta','tatta','hatta','chatta','jutta',
+          'kutta','mutta','gutta','putta','sutta','rutta','bulla','culla','dulla','fulla','gulla','hulla','kulla',
+          'lulla','mulla','nulla','pulla','rulla','sulla','tulla','chullu','ullu','kullu','lallu','mallu','nallu',
+          'pallu','rallu','sallu','tallu','vallu','wallu','ballu','dallu','gallu','hallu','jallu','kallu','appa',
+          'bappa','gappa','jappa','kappa','lappa','mappa','nappa','pappa','rappa','sappa','tappa','chappa','thappa',
+          'dappa','ziddi','kiddi','biddi','liddi','middi','siddi','gilli','dilli','milli','pilli','silli','tilli',
+          'khilli','philli','chilli','thilli','ghilli','jhilli','bhilli','amma','mamma','gamma','lamma','pamma',
+          'ramma','samma','tamma','chamma','dhamma','khamma','anna','banna','ganna','hanna','janna','kanna','manna',
+          'nanna','panna','ranna','sanna','tanna','channa','dhanna','khanna','munna','tunna','sunna','gunna','bunna',
+          'junna','kunna','nunna','punna','runna','chhutti','bhatti','matti','ratti','satti','chatti','dhatti',
+          'ghatti','jhatti','khatti','latti','natti','zatti','aatti','baatti','caatti','daatti','ghaatti','jaatti',
+          'kaatti','laatti','maatti','naatti','paatti','raatti','saatti','taatti','waatti','yaatti'
+        ];
+
+        function updateLangUI() {
+          var isHing = state.langMode === 'hing';
+          langEn.style.color = isHing ? 'var(--text-muted)' : '#60a5fa';
+          langHing.style.color = isHing ? 'var(--amber)' : 'var(--text-muted)';
+          if (spaceLangLabel) spaceLangLabel.textContent = isHing ? 'HING' : 'EN';
+          updateStatusBadge();
+          updatePredictionBar();
+        }
+        langToggleBtn.addEventListener('click', function () {
+          state.langMode = state.langMode === 'en' ? 'hing' : 'en';
+          saveState(); updateLangUI();
+          showToast(state.langMode === 'hing' ? 'Hinglish (en-IN)' : 'English (en-US)');
+          if (voiceKeepAlive && recognition) { try { recognition.stop(); } catch (e) {} }
+        });
+
+        var PUNCT_MARKS = [
+          '.', ',', '!', '?', ';', ':', "'", '"',
+          '(', ')', '[', ']', '{', '}', '-', '–',
+          '—', '_', '/', '\\', '@', '#', '$', '%',
+          '^', '&', '*', '+', '=', '<', '>', '|',
+          '~', '`', '…', '•', '°', '₹', '«', '»'
+        ];
+        function renderPunctGrid() {
+          punctGrid.innerHTML = '';
+          PUNCT_MARKS.forEach(function (mark) {
+            var btn = document.createElement('button');
+            btn.type = 'button'; btn.className = 'key-btn key-h'; btn.textContent = mark;
+            btn.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+            btn.addEventListener('click', function () { insertText(mark); });
+            punctGrid.appendChild(btn);
+          });
+        }
+
+        var NUMBER_ROW = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
+        var QWERTY_ROWS = [
+          ['q','w','e','r','t','y','u','i','o','p'],
+          ['a','s','d','f','g','h','j','k','l'],
+          ['z','x','c','v','b','n','m']
+        ];
+
+        function updateModifierUI() {
+          if (modCtrlBtn) modCtrlBtn.className = 'key-btn mod-row-btn' + (ctrlMode === 'once' ? ' mod-ctrl-once' : (ctrlMode === 'locked' ? ' mod-ctrl-locked' : ''));
+          if (modShiftBtn) modShiftBtn.className = 'key-btn mod-row-btn' + (shiftMode === 'once' ? ' shift-once' : (shiftMode === 'caps' ? ' shift-caps' : ''));
+          if (modAltBtn) modAltBtn.className = 'key-btn mod-row-btn' + (altMode === 'once' ? ' mod-alt-once' : (altMode === 'locked' ? ' mod-alt-locked' : ''));
+        }
+        function updateShiftUI() {
+          if (shiftBtn) {
+            shiftBtn.classList.remove('shift-once', 'shift-caps');
+            if (shiftMode === 'once') { shiftBtn.classList.add('shift-once'); shiftBtn.textContent = '⇧'; }
+            else if (shiftMode === 'caps') { shiftBtn.classList.add('shift-caps'); shiftBtn.textContent = '⇪'; }
+            else shiftBtn.textContent = '⇧';
+          }
+          updateModifierUI();
+        }
+        function handleShiftTap() {
+          var now = Date.now();
+          if (shiftMode === 'caps') { shiftMode = 'off'; lastShiftTap = 0; }
+          else if (now - lastShiftTap < 350) { shiftMode = 'caps'; lastShiftTap = 0; showToast('Caps Lock ON'); }
+          else { shiftMode = shiftMode === 'once' ? 'off' : 'once'; lastShiftTap = now; }
+          updateShiftUI(); renderQwertyGrid();
+        }
+        function handleCtrlTap() {
+          var now = Date.now();
+          if (ctrlMode === 'locked') { ctrlMode = 'off'; lastCtrlTap = 0; }
+          else if (now - lastCtrlTap < 350) { ctrlMode = 'locked'; lastCtrlTap = 0; showToast('CTRL locked'); }
+          else { ctrlMode = ctrlMode === 'once' ? 'off' : 'once'; lastCtrlTap = now; }
+          updateModifierUI();
+        }
+        function handleAltTap() {
+          var now = Date.now();
+          if (altMode === 'locked') { altMode = 'off'; lastAltTap = 0; }
+          else if (now - lastAltTap < 350) { altMode = 'locked'; lastAltTap = 0; showToast('ALT locked'); }
+          else { altMode = altMode === 'once' ? 'off' : 'once'; lastAltTap = now; }
+          updateModifierUI();
+        }
+        function releaseOneShotModifiers() {
+          if (ctrlMode === 'once') ctrlMode = 'off';
+          if (altMode === 'once') altMode = 'off';
+          updateModifierUI();
+        }
+        function applyShiftWord(word) {
+          if (shiftMode === 'caps') return word.toUpperCase();
+          if (shiftMode === 'once') {
+            shiftMode = 'off'; updateShiftUI(); renderQwertyGrid();
+            return word.charAt(0).toUpperCase() + word.slice(1);
+          }
+          return word;
+        }
+
+        function renderQwertyGrid() {
+          var isUpper = shiftMode !== 'off';
+          qwertyGrid.innerHTML = '';
+
+          // Row 0: Numbers (excluded from glide typing)
+          var r0 = document.createElement('div'); r0.className = 'q-row';
+          NUMBER_ROW.forEach(function (num) {
+            var btn = document.createElement('button');
+            btn.type = 'button'; btn.className = 'key-btn key-num q-key'; btn.textContent = num;
+            btn.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+            btn.addEventListener('click', function () {
+              if (scComboCapture && !shortcutsDrawer.classList.contains('hidden')) {
+                shortcutKeyInput.value = num; updateShortcutBuilderUI(); shortcutKeyInput.focus();
+              } else {
+                insertText(num);
+              }
+            });
+            r0.appendChild(btn);
+          });
+          qwertyGrid.appendChild(r0);
+
+          // Row 1: Q–P
+          var r1 = document.createElement('div'); r1.className = 'q-row';
+          QWERTY_ROWS[0].forEach(function (ch) {
+            var btn = document.createElement('button');
+            btn.type = 'button'; btn.dataset.key = ch; btn.className = 'key-btn key-h q-key';
+            btn.textContent = isUpper ? ch.toUpperCase() : ch;
+            r1.appendChild(btn);
+          });
+          qwertyGrid.appendChild(r1);
+
+          // Row 2: A–L (staggered 5% side padding)
+          var r2 = document.createElement('div'); r2.className = 'q-row'; r2.style.padding = '0 5%';
+          QWERTY_ROWS[1].forEach(function (ch) {
+            var btn = document.createElement('button');
+            btn.type = 'button'; btn.dataset.key = ch; btn.className = 'key-btn key-h q-key';
+            btn.textContent = isUpper ? ch.toUpperCase() : ch;
+            r2.appendChild(btn);
+          });
+          qwertyGrid.appendChild(r2);
+
+          // Row 3: Shift + Z–M + Backspace
+          var r3 = document.createElement('div'); r3.className = 'q-row';
+          shiftBtn = document.createElement('button');
+          shiftBtn.type = 'button'; shiftBtn.className = 'key-btn key-h q-key'; shiftBtn.style.flex = '1.5'; shiftBtn.textContent = '⇧';
+          shiftBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+          shiftBtn.addEventListener('click', handleShiftTap);
+          r3.appendChild(shiftBtn);
+          QWERTY_ROWS[2].forEach(function (ch) {
+            var btn = document.createElement('button');
+            btn.type = 'button'; btn.dataset.key = ch; btn.className = 'key-btn key-h q-key';
+            btn.textContent = isUpper ? ch.toUpperCase() : ch;
+            r3.appendChild(btn);
+          });
+          var bk = document.createElement('button');
+          bk.type = 'button'; bk.dataset.action = 'backspace'; bk.className = 'key-btn key-h q-key'; bk.style.flex = '1.5'; bk.textContent = '⌫';
+          r3.appendChild(bk);
+          qwertyGrid.appendChild(r3);
+
+          // Row 4: !# + , + SPACE + . + Enter
+          var r4 = document.createElement('div'); r4.className = 'q-row';
+          var pBtn = document.createElement('button');
+          pBtn.type = 'button'; pBtn.dataset.switch = 'punct'; pBtn.className = 'key-btn key-h key-accent q-key';
+          pBtn.style.flex = '1.4'; pBtn.style.fontSize = '12px'; pBtn.textContent = '!#';
+          pBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+          r4.appendChild(pBtn);
+
+          var cBtn = document.createElement('button');
+          cBtn.type = 'button'; cBtn.className = 'key-btn key-h q-key'; cBtn.style.flex = '0.8'; cBtn.textContent = ',';
+          cBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+          cBtn.addEventListener('click', function () { insertText(','); });
+          r4.appendChild(cBtn);
+
+          var sp = document.createElement('button');
+          sp.type = 'button'; sp.dataset.action = 'space'; sp.className = 'key-btn key-h q-key';
+          sp.style.flex = '4.5'; sp.style.fontSize = '12px';
+          sp.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+          spaceLangLabel = document.createElement('span');
+          spaceLangLabel.textContent = state.langMode === 'hing' ? 'HING' : 'EN';
+          sp.appendChild(spaceLangLabel);
+          r4.appendChild(sp);
+
+          var dBtn = document.createElement('button');
+          dBtn.type = 'button'; dBtn.className = 'key-btn key-h q-key'; dBtn.style.flex = '0.8'; dBtn.textContent = '.';
+          dBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+          dBtn.addEventListener('click', function () { insertText('.'); });
+          r4.appendChild(dBtn);
+
+          var ent = document.createElement('button');
+          ent.type = 'button'; ent.dataset.action = 'enter'; ent.className = 'key-btn key-h key-indigo q-key';
+          ent.style.flex = '1.4'; ent.textContent = '↵';
+          ent.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+          r4.appendChild(ent);
+          qwertyGrid.appendChild(r4);
+
+          // Row 5: Enlarged CTRL | SHIFT | ALT | DEL
+          var r5 = document.createElement('div'); r5.className = 'q-row'; r5.style.paddingTop = '2px';
+          function makeModBtn(label, onTap) {
+            var b = document.createElement('button');
+            b.type = 'button'; b.className = 'key-btn mod-row-btn'; b.textContent = label;
+            b.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+            b.addEventListener('click', function (e) {
+              e.preventDefault();
+              if (scComboCapture && !shortcutsDrawer.classList.contains('hidden')) {
+                var k = label === 'CTRL' ? 'Ctrl' : (label === 'SHIFT' ? 'Shift' : 'Alt');
+                scMods[k] = !scMods[k]; updateShortcutBuilderUI(); shortcutKeyInput.focus(); return;
+              }
+              onTap();
+            });
+            return b;
+          }
+          modCtrlBtn = makeModBtn('CTRL', handleCtrlTap);
+          modShiftBtn = makeModBtn('SHIFT', handleShiftTap);
+          modAltBtn = makeModBtn('ALT', handleAltTap);
+          var delBtn = document.createElement('button');
+          delBtn.type = 'button'; delBtn.dataset.action = 'delete'; delBtn.className = 'key-btn mod-row-btn del-btn'; delBtn.textContent = 'DEL';
+          r5.append(modCtrlBtn, modShiftBtn, modAltBtn, delBtn);
+          qwertyGrid.appendChild(r5);
+          updateShiftUI();
+        }
+
+        /* ============================================================
+           12. Word Predictor & Hi-DPI Spatial Glide Typing
+           ============================================================ */
+        function getCurrentPrefix() {
+          var t = getTarget();
+          if (!t) return '';
+          var pos = t.selectionStart != null ? t.selectionStart : t.value.length;
+          var m = t.value.slice(0, pos).match(/([a-zA-Z]+)$/);
+          return m ? m[1].toLowerCase() : '';
+        }
+
+        function renderSuggestionPills(items, isSwipe) {
+          suggestionBar.innerHTML = '';
+          items.slice(0, isSwipe ? 3 : 4).forEach(function (item, idx) {
+            var isShortcut = item && typeof item === 'object' && item.kind === 'shortcut';
+            var label = isShortcut ? ('⚡ ' + item.display) : (typeof item === 'string' ? item : item.word);
+            var pill = document.createElement('button');
+            pill.type = 'button';
+            pill.className = 'sug-pill' + (isShortcut ? ' shortcut' : ((isSwipe && idx === 0) ? ' top' : ''));
+            pill.textContent = label;
+            pill.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+            pill.addEventListener('click', function () {
+              if (isShortcut) {
+                var sc = item.sc;
+                recordShortcutUsage(sc);
+                if (sc.type === 'combo') executeKeyCombo(sc.value);
+                else insertText(sc.value);
+                lastSwipedInfo = null;
+                updatePredictionBar();
+                return;
+              }
+              var w = typeof item === 'string' ? item : item.word;
+              recordWordUsage(w);
+              var t = getTarget();
+              if (!t) return;
+              if (isSwipe && lastSwipedInfo) {
+                var before = t.value.slice(0, lastSwipedInfo.start);
+                var after = t.value.slice(lastSwipedInfo.start + lastSwipedInfo.len);
+                var rep = w + ' ';
+                t.value = before + rep + after;
+                var p = lastSwipedInfo.start + rep.length;
+                try { t.setSelectionRange(p, p); } catch (e) {}
+                lastSwipedInfo.len = rep.length;
+                pushUndo(t.value);
+              } else {
+                var pos = t.selectionStart != null ? t.selectionStart : t.value.length;
+                var prefix = getCurrentPrefix();
+                var b = t.value.slice(0, pos - prefix.length);
+                var a = t.value.slice(pos);
+                var r = w + ' ';
+                t.value = b + r + a;
+                var np = b.length + r.length;
+                try { t.setSelectionRange(np, np); } catch (e) {}
+                pushUndo(t.value);
+                lastSwipedInfo = null;
+                updatePredictionBar();
+              }
+            });
+            suggestionBar.appendChild(pill);
+          });
+        }
+
+        function updatePredictionBar() {
+          if (lastSwipedInfo) return;
+          var now = Date.now();
+          var prefix = getCurrentPrefix();
+          var activeDict = state.langMode === 'hing' ? HING_WORDS : EN_WORDS;
+          var altDict = state.langMode === 'hing' ? EN_WORDS : HING_WORDS;
+          var seenWords = {};
+          var scored = [];
+
+          shortcuts.forEach(function (sc) {
+            var display = (sc.label || '').trim() || sc.value;
+            var searchStr = ((sc.label || '') + ' ' + (sc.value || '')).toLowerCase();
+            var entry = usageCache.shortcuts[getShortcutId(sc)] || { count: 0, lastUsed: 0 };
+            var recency = entry.lastUsed ? Math.max(0, 1 - (now - entry.lastUsed) / (1000 * 60 * 60 * 24 * 7)) * 18 : 0;
+            var freq = Math.min(40, entry.count * 6);
+            if (!prefix) {
+              if (entry.count > 0 || shortcuts.length <= 3) {
+                scored.push({ kind: 'shortcut', sc: sc, display: display, score: 22 + freq + recency });
+              }
+            } else if (searchStr.indexOf(prefix) >= 0) {
+              var exactBonus = display.toLowerCase().indexOf(prefix) === 0 ? 45 : 20;
+              scored.push({ kind: 'shortcut', sc: sc, display: display, score: 40 + exactBonus + freq + recency });
+            }
+          });
+
+          function considerWord(w, baseBonus) {
+            var lw = String(w || '').toLowerCase();
+            if (!lw || seenWords[lw]) return;
+            seenWords[lw] = true;
+            var entry = usageCache.words[lw] || { count: 0, lastUsed: 0 };
+            var recency = entry.lastUsed ? Math.max(0, 1 - (now - entry.lastUsed) / (1000 * 60 * 60 * 24 * 7)) * 22 : 0;
+            var freq = Math.min(50, entry.count * 7);
+            if (!prefix) {
+              scored.push({ kind: 'word', word: lw, score: baseBonus + freq + recency });
+            } else if (lw.indexOf(prefix) === 0) {
+              var exact = lw === prefix ? -12 : 25;
+              scored.push({ kind: 'word', word: lw, score: baseBonus + exact + freq + recency - (lw.length * 0.4) });
+            }
+          }
+
+          Object.keys(usageCache.words).forEach(function (w) { considerWord(w, 24); });
+          activeDict.forEach(function (w) { considerWord(w, 16); });
+          altDict.forEach(function (w) { considerWord(w, 8); });
+
+          scored.sort(function (a, b) { return b.score - a.score; });
+          renderSuggestionPills(scored.slice(0, 4), false);
+        }
+
+        function resizeSwipeCanvas() {
+          var rect = qwertySwipeWrap.getBoundingClientRect();
+          var dpr = window.devicePixelRatio || 1;
+          swipeCanvas.width = Math.max(1, Math.round(rect.width * dpr));
+          swipeCanvas.height = Math.max(1, Math.round(rect.height * dpr));
+          swipeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        function clearSwipeCanvas() {
+          var rect = qwertySwipeWrap.getBoundingClientRect();
+          swipeCtx.clearRect(0, 0, rect.width, rect.height);
+        }
+        function drawSwipeTrail(pts) {
+          clearSwipeCanvas();
+          if (!pts || pts.length < 2) return;
+          var isHing = state.langMode === 'hing';
+          swipeCtx.save();
+          swipeCtx.lineCap = 'round';
+          swipeCtx.lineJoin = 'round';
+          for (var i = 1; i < pts.length; i++) {
+            var t = i / pts.length;
+            swipeCtx.beginPath();
+            swipeCtx.moveTo(pts[i - 1].x, pts[i - 1].y);
+            swipeCtx.lineTo(pts[i].x, pts[i].y);
+            swipeCtx.strokeStyle = isHing
+              ? 'rgba(245,158,11,' + (0.25 + 0.7 * t).toFixed(2) + ')'
+              : 'rgba(56,189,248,' + (0.25 + 0.7 * t).toFixed(2) + ')';
+            swipeCtx.shadowColor = isHing ? 'rgba(245,158,11,0.9)' : 'rgba(56,189,248,0.9)';
+            swipeCtx.shadowBlur = 10;
+            swipeCtx.lineWidth = 2 + t * 6;
+            swipeCtx.stroke();
+          }
+          swipeCtx.restore();
+        }
+        function collapseDoubles(str) {
+          return String(str || '').replace(/(.)\1+/g, '$1');
+        }
+
+        function matchSwipeSpatial(pts, seq) {
+          if (!pts || pts.length < 2) return [];
+          var wrapRect = qwertySwipeWrap.getBoundingClientRect();
+          var centers = {};
+          var keyWidthSum = 0;
+          var keyCount = 0;
+          qwertyGrid.querySelectorAll('button[data-key]').forEach(function (btn) {
+            var r = btn.getBoundingClientRect();
+            centers[btn.dataset.key] = {
+              x: (r.left + r.right) / 2 - wrapRect.left,
+              y: (r.top + r.bottom) / 2 - wrapRect.top
+            };
+            keyWidthSum += r.width;
+            keyCount++;
+          });
+          if (!keyCount) return [];
+
+          function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+          var keyW = Math.max(24, keyWidthSum / keyCount);
+
+          var cleanSeq = [];
+          if (Array.isArray(seq)) {
+            for (var sq = 0; sq < seq.length; sq++) {
+              var chSeq = String(seq[sq] || '').toLowerCase();
+              if (!chSeq) continue;
+              if (!cleanSeq.length || cleanSeq[cleanSeq.length - 1] !== chSeq) {
+                cleanSeq.push(chSeq);
+              }
+            }
+          }
+          var seqFirst = cleanSeq.length ? cleanSeq[0] : '';
+          var seqLast = cleanSeq.length ? cleanSeq[cleanSeq.length - 1] : '';
+
+          var cumLen = [0];
+          for (var pi = 1; pi < pts.length; pi++) {
+            cumLen.push(cumLen[pi - 1] + dist(pts[pi - 1], pts[pi]));
+          }
+          var totalLen = cumLen[cumLen.length - 1];
+          if (totalLen === 0) return [];
+
+          var N = Math.max(24, Math.min(60, Math.round(totalLen / 8)));
+          var trail = [];
+          if (totalLen < 1) {
+            trail = pts.slice(0, 2);
+          } else {
+            var pIdx = 0;
+            for (var si = 0; si < N; si++) {
+              var targetD = (si / Math.max(1, N - 1)) * totalLen;
+              while (pIdx < cumLen.length - 2 && cumLen[pIdx + 1] < targetD) pIdx++;
+              var segStart = cumLen[pIdx];
+              var segEnd = cumLen[pIdx + 1];
+              var segLen = segEnd - segStart;
+              var frac = segLen > 0 ? (targetD - segStart) / segLen : 0;
+              trail.push({
+                x: pts[pIdx].x + (pts[pIdx + 1].x - pts[pIdx].x) * frac,
+                y: pts[pIdx].y + (pts[pIdx + 1].y - pts[pIdx].y) * frac
+              });
+            }
+          }
+
+          var isShortTwoKey = cleanSeq.length === 2 && totalLen < keyW * 4.5;
+          var activeBonus = -0.25 * keyW;
+
+          var pool = state.langMode === 'hing'
+            ? HING_WORDS.map(function (w) { return { w: w, bonus: activeBonus }; }).concat(EN_WORDS.map(function (w) { return { w: w, bonus: 0 }; }))
+            : EN_WORDS.map(function (w) { return { w: w, bonus: activeBonus }; }).concat(HING_WORDS.map(function (w) { return { w: w, bonus: 0 }; }));
+
+          var seen = {}, scored = [];
+          for (var k = 0; k < pool.length; k++) {
+            var w = pool[k].w;
+            if (seen[w] || w.length < 2) continue;
+            seen[w] = true;
+
+            var cw = collapseDoubles(w);
+            var fc = centers[cw[0]], lc = centers[cw[cw.length - 1]];
+            if (!fc || !lc) continue;
+
+            var sd = dist(trail[0], fc);
+            var ed = dist(trail[trail.length - 1], lc);
+            if (sd > keyW * 1.15 || ed > keyW * 1.15) continue;
+
+            var winStep = Math.ceil(N / Math.max(1, cw.length)) * 2 + 6;
+            var total = 0, ti = 0, ok = true;
+            var dwellBonus = 0;
+            var hasDouble = cw.length < w.length;
+
+            for (var ci = 0; ci < cw.length; ci++) {
+              var c = centers[cw[ci]];
+              if (!c) { ok = false; break; }
+              var exp = Math.round((ci / Math.max(1, cw.length - 1)) * (trail.length - 1));
+              var endIdx = Math.min(trail.length - 1, Math.max(exp + 10, ti + winStep));
+              var bestD = Infinity, bestI = ti;
+              for (var s = ti; s <= endIdx; s++) {
+                var d = dist(trail[s], c);
+                if (d < bestD) { bestD = d; bestI = s; }
+              }
+              total += bestD;
+
+              if (hasDouble && bestD < keyW * 0.65) {
+                var dwellCount = 0;
+                for (var ds = Math.max(ti, bestI - 2); ds <= Math.min(trail.length - 1, bestI + 2); ds++) {
+                  if (dist(trail[ds], c) < keyW * 0.65) dwellCount++;
+                }
+                if (dwellCount >= 3) dwellBonus -= keyW * 0.08;
+              }
+              ti = Math.min(trail.length - 1, bestI + (ci < cw.length - 1 ? 1 : 0));
+            }
+            if (!ok) continue;
+
+            var seqMatches = 0, sCursor = 0;
+            for (var wi = 0; wi < cw.length; wi++) {
+              var targetCh = cw[wi];
+              for (var sj = sCursor; sj < cleanSeq.length; sj++) {
+                if (cleanSeq[sj] === targetCh) { seqMatches++; sCursor = sj + 1; break; }
+              }
+            }
+            var missingLetters = cw.length - seqMatches;
+            var extraSeqLetters = Math.max(0, cleanSeq.length - seqMatches);
+            var seqPenalty = (missingLetters * keyW * 0.55) + (extraSeqLetters * keyW * 0.18);
+
+            var startExact = seqFirst === cw[0];
+            var endExact = seqLast === cw[cw.length - 1];
+            var anchorScore = 0;
+            if (seqFirst) anchorScore += startExact ? -keyW * 0.5 : keyW * 0.85;
+            if (seqLast) anchorScore += endExact ? -keyW * 0.65 : keyW * 0.95;
+
+            var shortBonus = 0;
+            if (isShortTwoKey) {
+              if (cw.length === 2 && startExact && endExact) shortBonus = -keyW * 2.2;
+              else if (cw.length >= 3) shortBonus = keyW * 1.1;
+            }
+
+            var doubleTieBreak = hasDouble ? -keyW * 0.02 : 0;
+            var usageEntry = usageCache.words[w];
+            var usageBoost = usageEntry ? -Math.min(0.35 * keyW, Math.log1p(usageEntry.count) * 0.08 * keyW) : 0;
+
+            var avgAlign = total / Math.max(1, cw.length);
+            var cost = (sd * 3.2) + (ed * 3.8) + (avgAlign * 1.45) + seqPenalty + anchorScore + shortBonus + dwellBonus + doubleTieBreak + pool[k].bonus + usageBoost;
+            scored.push({ w: w, cost: cost });
+          }
+          scored.sort(function (a, b) { return a.cost - b.cost; });
+          return scored.slice(0, 3).map(function (x) { return x.w; });
+        }
+
+        var isSwiping = false, swipePid = null, swipePts = [], swipeSeq = [];
+        qwertyGrid.addEventListener('pointerdown', function (e) {
+          var btn = e.target.closest('button[data-key]');
+          if (!btn) return;
+          e.preventDefault(); resizeSwipeCanvas();
+          isSwiping = true; swipePid = e.pointerId;
+          var rect = qwertySwipeWrap.getBoundingClientRect();
+          swipePts = [{ x: e.clientX - rect.left, y: e.clientY - rect.top }];
+          swipeSeq = [btn.dataset.key];
+          btn.classList.add('is-pressed');
+          try { qwertyGrid.setPointerCapture(e.pointerId); } catch (err) {}
+        });
+        qwertyGrid.addEventListener('pointermove', function (e) {
+          if (!isSwiping || e.pointerId !== swipePid) return;
+          var rect = qwertySwipeWrap.getBoundingClientRect();
+          swipePts.push({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+          drawSwipeTrail(swipePts);
+          var el = document.elementFromPoint(e.clientX, e.clientY);
+          var btn = el ? el.closest('button[data-key]') : null;
+          if (btn && btn.dataset.key !== swipeSeq[swipeSeq.length - 1]) swipeSeq.push(btn.dataset.key);
+        });
+        function endSwipe() {
+          if (!isSwiping) return;
+          isSwiping = false;
+          qwertyGrid.querySelectorAll('.is-pressed').forEach(function (b) { b.classList.remove('is-pressed'); });
+          clearSwipeCanvas();
+          if (swipeSeq.length === 1) {
+            var ch = swipeSeq[0];
+            if (scComboCapture && !shortcutsDrawer.classList.contains('hidden')) {
+              shortcutKeyInput.value = ch.toUpperCase(); updateShortcutBuilderUI(); shortcutKeyInput.focus();
+            } else if (ctrlMode !== 'off' || altMode !== 'off') {
+              executeKeyCombo([ctrlMode !== 'off' ? 'Ctrl' : '', altMode !== 'off' ? 'Alt' : '', ch.toUpperCase()].filter(Boolean).join('+'));
+              releaseOneShotModifiers();
+            } else {
+              insertText(shiftMode !== 'off' ? ch.toUpperCase() : ch);
+              lastSwipedInfo = null;
+              if (shiftMode === 'once') { shiftMode = 'off'; updateShiftUI(); renderQwertyGrid(); }
+            }
+          } else if (swipeSeq.length > 1) {
+            var matches = matchSwipeSpatial(swipePts, swipeSeq);
+            if (matches.length) {
+              var top = applyShiftWord(matches[0]);
+              recordWordUsage(matches[0]);
+              var t = getTarget();
+              if (t) {
+                var pos = t.selectionStart != null ? t.selectionStart : t.value.length;
+                var needSpace = pos > 0 && !/\s$/.test(t.value.slice(0, pos));
+                lastSwipedInfo = { start: pos + (needSpace ? 1 : 0), len: top.length + 1 };
+                insertText((needSpace ? ' ' : '') + top + ' ');
+              }
+              renderSuggestionPills(matches, true);
+            }
+          }
+          swipePts = []; swipeSeq = [];
+        }
+        qwertyGrid.addEventListener('pointerup', endSwipe);
+        qwertyGrid.addEventListener('pointercancel', endSwipe);
+
+        /* ============================================================
+           13. Mode Switching, Spacebar Cursor Scrubbing & Key Actions
+           ============================================================ */
+        var spaceScrubState = null;
+        var suppressSpaceClickUntil = 0;
+
+        function updateSpaceScrubUI() {
+          var enabled = !!state.spaceScrub;
+          if (spaceScrubToggleBtn) {
+            spaceScrubToggleBtn.classList.toggle('space-scrub-on', enabled);
+            spaceScrubToggleBtn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+          }
+          kb.querySelectorAll('button[data-action="space"]').forEach(function (btn) {
+            btn.classList.toggle('space-scrub-enabled', enabled);
+          });
+        }
+
+        if (spaceScrubToggleBtn) {
+          spaceScrubToggleBtn.addEventListener('click', function () {
+            state.spaceScrub = !state.spaceScrub;
+            saveState();
+            updateSpaceScrubUI();
+            showToast(state.spaceScrub ? 'Spacebar cursor ON' : 'Spacebar cursor OFF');
+          });
+        }
+
+        kb.addEventListener('pointerdown', function (e) {
+          if (!state.spaceScrub) return;
+          var sp = e.target.closest('button[data-action="space"]');
+          if (!sp) return;
+          e.preventDefault();
+          spaceScrubState = { id: e.pointerId, btn: sp, startX: e.clientX, lastStepX: e.clientX, moved: false };
+          try { sp.setPointerCapture(e.pointerId); } catch (err) {}
+        });
+
+        kb.addEventListener('pointermove', function (e) {
+          if (!spaceScrubState || e.pointerId !== spaceScrubState.id) return;
+          if (!state.spaceScrub) return;
+          var dx = e.clientX - spaceScrubState.lastStepX;
+          if (Math.abs(dx) < 10) return;
+          var steps = Math.trunc(dx / 10);
+          if (!steps) return;
+          spaceScrubState.moved = true;
+          spaceScrubState.btn.classList.add('is-pressed');
+          spaceScrubState.lastStepX += steps * 10;
+
+          var t = getTarget();
+          if (!t) return;
+          var len = t.value.length;
+          var cur = t.selectionStart != null ? t.selectionStart : len;
+          var nextPos = Math.max(0, Math.min(len, cur + steps));
+          try {
+            t.focus();
+            t.setSelectionRange(nextPos, nextPos);
+          } catch (err) {}
+          lastSwipedInfo = null;
+          updatePredictionBar();
+        });
+
+        function finishSpaceScrub(e) {
+          if (!spaceScrubState || (e && e.pointerId !== spaceScrubState.id)) return;
+          try { spaceScrubState.btn.releasePointerCapture(spaceScrubState.id); } catch (err) {}
+          spaceScrubState.btn.classList.remove('is-pressed');
+          if (spaceScrubState.moved) {
+            suppressSpaceClickUntil = Date.now() + 260;
+          }
+          spaceScrubState = null;
+        }
+        kb.addEventListener('pointerup', finishSpaceScrub);
+        kb.addEventListener('pointercancel', finishSpaceScrub);
+
+        function setMode(mode) {
+          currentMode = mode;
+          if (mouseMode) return;
+          suggestionBar.classList.remove('hidden');
+          if (mode === 'qwerty') {
+            punctView.classList.add('hidden');
+            qwertyView.classList.remove('hidden');
+            modeToggleBtn.textContent = '!#';
+            resizeSwipeCanvas();
+            updatePredictionBar();
+          } else {
+            qwertyView.classList.add('hidden');
+            punctView.classList.remove('hidden');
+            modeToggleBtn.textContent = 'ABC';
+            updatePredictionBar();
+          }
+          updateSpaceScrubUI();
+        }
+        modeToggleBtn.addEventListener('click', function () {
+          setMode(currentMode === 'punct' ? 'qwerty' : 'punct');
+        });
+
+        kb.addEventListener('click', function (e) {
+          var sw = e.target.closest('button[data-switch]');
+          if (sw) return setMode(sw.dataset.switch);
+          var act = e.target.closest('button[data-action]');
+          if (!act) return;
+          if (act.dataset.action === 'space') {
+            if (Date.now() < suppressSpaceClickUntil) {
+              e.preventDefault();
+              e.stopPropagation();
+              return;
+            }
+            lastSwipedInfo = null;
+            insertText(' ');
+          }
+          else if (act.dataset.action === 'enter') { lastSwipedInfo = null; insertText('\n'); }
+        });
+
+        /* ============================================================
+           14. Continuous Voice Typing (Auto-Restart ~200ms)
+           ============================================================ */
+        function setVoiceUI(active) {
+          voiceBtn.classList.toggle('recording', active);
+          liveVoiceBadge.classList.toggle('hidden', !active);
+          interimBar.classList.toggle('hidden', !active);
+        }
+        function startVoice() {
+          if (!SpeechRec) return showToast('Voice API unavailable');
+          voiceKeepAlive = true; setVoiceUI(true);
+          function spawn() {
+            if (!voiceKeepAlive) return;
+            try {
+              recognition = new SpeechRec();
+              recognition.lang = state.langMode === 'hing' ? 'en-IN' : 'en-US';
+              recognition.interimResults = true;
+              recognition.continuous = true;
+              recognition.onresult = function (event) {
+                var fin = '', intr = '';
+                for (var i = event.resultIndex; i < event.results.length; i++) {
+                  var txt = event.results[i][0].transcript;
+                  if (event.results[i].isFinal) fin += txt;
+                  else intr += txt;
+                }
+                interimText.textContent = intr || 'Listening...';
+                if (fin.trim()) {
+                  var t = getTarget();
+                  var prefix = (t && t.value && !/\s$/.test(t.value)) ? ' ' : '';
+                  insertText(prefix + fin.trim());
+                }
+              };
+              recognition.onerror = function () {};
+              recognition.onend = function () {
+                if (!voiceKeepAlive) return setVoiceUI(false);
+                clearTimeout(voiceRestartTimer);
+                voiceRestartTimer = setTimeout(spawn, 200);
+              };
+              recognition.start();
+            } catch (e) {
+              if (voiceKeepAlive) {
+                clearTimeout(voiceRestartTimer);
+                voiceRestartTimer = setTimeout(spawn, 350);
+              }
+            }
+          }
+          spawn();
+        }
+        function stopVoice() {
+          voiceKeepAlive = false; clearTimeout(voiceRestartTimer);
+          if (recognition) { try { recognition.stop(); } catch (e) {} recognition = null; }
+          setVoiceUI(false);
+        }
+        voiceBtn.addEventListener('click', function () {
+          if (voiceKeepAlive) { stopVoice(); showToast('Voice stopped'); }
+          else { startVoice(); showToast('Continuous voice ON'); }
+        });
+
+        /* ============================================================
+           15. Compact Edge Docking, Scale, Drag & Resize
+           ============================================================ */
+        function applyKeyScale(scale) {
+          var c = Math.max(0.75, Math.min(1.4, Number(scale) || 1.0));
+          state.keyScale = c;
+          kb.style.setProperty('--key-h', Math.round(41 * c) + 'px');
+          kb.style.setProperty('--key-fs', Math.round(15 * c) + 'px');
+          scaleLabel.textContent = Math.round(c * 100) + '%';
+        }
+        function applyLayout() {
+          var vw = window.innerWidth || 1024;
+          var vh = window.innerHeight || 768;
+          var availH = Math.max(260, vh - TOP_SAFE);
+          kb.classList.toggle('hidden', !state.visible);
+          toggleKbBtn.textContent = state.visible ? 'Hide Keyboard' : 'Show Keyboard';
+          kb.classList.remove('dock-top', 'dock-bottom', 'dock-left', 'dock-right');
+          if (state.dockedEdge !== 'free') kb.classList.add('dock-' + state.dockedEdge);
+          var rawW = Number.isFinite(Number(state.width)) ? Number(state.width) : 560;
+          var rawH = Number.isFinite(Number(state.height)) ? Number(state.height) : 410;
+          var w = Math.max(320, Math.min(vw, rawW));
+          var h = Math.max(260, Math.min(availH, rawH));
+          var x = Number.isFinite(Number(state.x)) ? Number(state.x) : null;
+          var y = Number.isFinite(Number(state.y)) ? Number(state.y) : null;
+          if (x === null || y === null) {
+            x = Math.max(0, Math.round((vw - w) / 2));
+            y = Math.max(TOP_SAFE, vh - h);
+          }
+          if (state.dockedEdge === 'top') { y = TOP_SAFE; if (state.stretchDock) { w = vw; x = 0; } }
+          else if (state.dockedEdge === 'bottom') { y = Math.max(TOP_SAFE, vh - h); if (state.stretchDock) { w = vw; x = 0; } }
+          else if (state.dockedEdge === 'left') { x = 0; if (state.stretchDock) { h = availH; y = TOP_SAFE; } }
+          else if (state.dockedEdge === 'right') { x = Math.max(0, vw - w); if (state.stretchDock) { h = availH; y = TOP_SAFE; } }
+          x = Math.max(0, Math.min(Math.max(0, vw - w), x));
+          y = Math.max(TOP_SAFE, Math.min(Math.max(TOP_SAFE, vh - h), y));
+          kb.style.width = w + 'px'; kb.style.height = h + 'px'; kb.style.left = x + 'px'; kb.style.top = y + 'px';
+          state.width = w; state.height = h; state.x = x; state.y = y;
+          dockBadge.textContent = state.dockedEdge === 'free' ? 'Float' : state.dockedEdge;
+          stretchBtn.textContent = 'Stretch: ' + (state.stretchDock ? 'ON' : 'OFF');
+          kb.classList.toggle('is-locked', !!state.locked);
+          lockBtn.classList.toggle('shift-caps', !!state.locked);
+          updateStatusBadge();
+          if (currentMode === 'qwerty' && !qwertyView.classList.contains('hidden')) resizeSwipeCanvas();
+        }
+        closeDockPopoverBtn.addEventListener('click', function () { dockSizePopover.classList.add('hidden'); });
+        document.querySelectorAll('.dock-opt-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            state.dockedEdge = btn.dataset.dock; saveState(); applyLayout(); dockSizePopover.classList.add('hidden');
+          });
+        });
+        stretchBtn.addEventListener('click', function () { state.stretchDock = !state.stretchDock; saveState(); applyLayout(); });
+        scaleDownBtn.addEventListener('click', function () { applyKeyScale(state.keyScale - 0.08); saveState(); });
+        scaleUpBtn.addEventListener('click', function () { applyKeyScale(state.keyScale + 0.08); saveState(); });
+        document.querySelectorAll('.scale-preset').forEach(function (btn) {
+          btn.addEventListener('click', function () { applyKeyScale(parseFloat(btn.dataset.scale)); saveState(); });
+        });
+        lockBtn.addEventListener('click', function () {
+          state.locked = !state.locked; saveState(); applyLayout(); showToast(state.locked ? 'Locked' : 'Unlocked');
+        });
+
+        var dragging = null;
+        function detectSnapEdge(x, y, w, h) {
+          var vw = window.innerWidth, vh = window.innerHeight, th = 44;
+          if (y <= TOP_SAFE + th) return 'top';
+          if (y + h >= vh - th) return 'bottom';
+          if (x <= th) return 'left';
+          if (x + w >= vw - th) return 'right';
+          return null;
+        }
+        function highlightSnap(edge) {
+          Object.keys(snapZones).forEach(function (k) { snapZones[k].classList.toggle('active', k === edge); });
+        }
+        kb.querySelectorAll('.drag-handle').forEach(function (dh) {
+          dh.addEventListener('pointerdown', function (e) {
+            if (state.locked || e.target.closest('button')) return;
+            e.preventDefault();
+            var r = kb.getBoundingClientRect();
+            dragging = { id: e.pointerId, ox: e.clientX - r.left, oy: e.clientY - r.top, w: r.width, h: r.height };
+            try { dh.setPointerCapture(e.pointerId); } catch (err) {}
+          });
+          dh.addEventListener('pointermove', function (e) {
+            if (!dragging || e.pointerId !== dragging.id) return;
+            var vw = window.innerWidth, vh = window.innerHeight;
+            var nx = Math.max(0, Math.min(Math.max(0, vw - dragging.w), e.clientX - dragging.ox));
+            var ny = Math.max(TOP_SAFE, Math.min(Math.max(TOP_SAFE, vh - dragging.h), e.clientY - dragging.oy));
+            state.x = nx; state.y = ny; state.dockedEdge = 'free';
+            kb.style.left = nx + 'px'; kb.style.top = ny + 'px';
+            highlightSnap(detectSnapEdge(nx, ny, dragging.w, dragging.h));
+          });
+          function finishDrag() {
+            if (!dragging) return;
+            var edge = detectSnapEdge(state.x, state.y, dragging.w, dragging.h);
+            highlightSnap(null); dragging = null;
+            if (edge) state.dockedEdge = edge;
+            saveState(); applyLayout();
+          }
+          dh.addEventListener('pointerup', finishDrag);
+          dh.addEventListener('pointercancel', finishDrag);
+        });
+
+        var resizing = null;
+        kb.querySelectorAll('.resize-handle').forEach(function (h) {
+          h.addEventListener('pointerdown', function (e) {
+            if (state.locked) return;
+            e.preventDefault(); e.stopPropagation();
+            var r = kb.getBoundingClientRect();
+            resizing = { id: e.pointerId, dir: h.dataset.resize, sx: e.clientX, sy: e.clientY, l: r.left, t: r.top, w: r.width, h: r.height };
+            try { h.setPointerCapture(e.pointerId); } catch (err) {}
+          });
+          h.addEventListener('pointermove', function (e) {
+            if (!resizing || e.pointerId !== resizing.id) return;
+            var dx = e.clientX - resizing.sx, dy = e.clientY - resizing.sy;
+            var minW = 320, minH = 260;
+            var nl = resizing.l, nt = resizing.t, nw = resizing.w, nh = resizing.h;
+            if (resizing.dir.indexOf('e') >= 0) nw = Math.max(minW, resizing.w + dx);
+            if (resizing.dir.indexOf('s') >= 0) nh = Math.max(minH, resizing.h + dy);
+            if (resizing.dir.indexOf('w') >= 0) { var cw = Math.max(minW, resizing.w - dx); nl = resizing.l + (resizing.w - cw); nw = cw; }
+            if (resizing.dir.indexOf('n') >= 0) { var ch = Math.max(minH, resizing.h - dy); nt = Math.max(TOP_SAFE, resizing.t + (resizing.h - ch)); nh = ch; }
+            state.x = nl; state.y = nt; state.width = nw; state.height = nh;
+            kb.style.left = nl + 'px'; kb.style.top = nt + 'px'; kb.style.width = nw + 'px'; kb.style.height = nh + 'px';
+          });
+          function finishResize(e) {
+            if (!resizing || e.pointerId !== resizing.id) return;
+            resizing = null; saveState(); applyLayout();
+          }
+          h.addEventListener('pointerup', finishResize);
+          h.addEventListener('pointercancel', finishResize);
+        });
+
+        window.addEventListener('resize', applyLayout);
+
+        /* ============================================================
+           16. Initial Boot
+           ============================================================ */
+        [
+          applyTheme,
+          applyTransparency,
+          function () { applyTrackpadSensitivity(state.trackpadSensitivity); },
+          renderPunctGrid,
+          renderQwertyGrid,
+          renderSnippets,
+          renderShortcuts,
+          updateShortcutBuilderUI,
+          updateLangUI,
+          updateSpaceScrubUI,
+          function () { applyKeyScale(state.keyScale); },
+          applyLayout,
+          updateStats,
+          updatePredictionBar
+        ].forEach(function (fn) {
+          try { fn(); } catch (e) { showErrorBanner(e && e.message ? e.message : String(e)); }
+        });
+      }
+
+      if (document.readyState !== 'loading') {
+        initStickPad();
+      } else {
+        document.addEventListener('DOMContentLoaded', initStickPad);
+      }
+    })();
+  </script>
+</body>
+</html>
