@@ -1,5 +1,6 @@
 package com.stickpad;
 
+import android.graphics.drawable.ColorDrawable;
 import android.content.Context;
 import android.view.inputmethod.InputMethodManager;
 import android.graphics.Color;
@@ -37,6 +38,7 @@ public class StickPadIME extends InputMethodService {
 
         webView = new WebView(this);
         webView.setBackgroundColor(Color.TRANSPARENT);
+        webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         webView.setWebViewClient(new WebViewClient());
 
         webView.setWebChromeClient(new WebChromeClient() {
@@ -70,19 +72,30 @@ public class StickPadIME extends InputMethodService {
         return container;
     }
 
-    @Override
-    public void onConfigureWindow(Window win, boolean isFullscreen, boolean isCandidatesOnly) {
-        super.onConfigureWindow(win, isFullscreen, isCandidatesOnly);
-        win.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-    }
+@Override
+public void onConfigureWindow(Window win, boolean isFullscreen, boolean isCandidatesOnly) {
+    super.onConfigureWindow(win, isFullscreen, isCandidatesOnly);
+    win.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+    win.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+    win.setDimAmount(0f);
+}
 
-    @Override
-    public void onComputeInsets(Insets outInsets) {
-        super.onComputeInsets(outInsets);
-        outInsets.contentTopInsets = outInsets.visibleTopInsets;
+@Override
+public void onComputeInsets(Insets outInsets) {
+    super.onComputeInsets(outInsets);
+    int screenHeight = getResources().getDisplayMetrics().heightPixels;
+    // Keep Android from pushing the app upward or treating the whole screen as covered
+    outInsets.contentTopInsets = screenHeight;
+    outInsets.visibleTopInsets = screenHeight;
+    if (!touchableRegion.isEmpty()) {
         outInsets.touchableInsets = Insets.TOUCHABLE_INSETS_REGION;
         outInsets.touchableRegion.set(touchableRegion);
+    } else {
+        // Fallback before JS sends the first bounding box
+        outInsets.touchableInsets = Insets.TOUCHABLE_INSETS_VISIBLE;
     }
+}
+
 
     @Override
     public boolean onEvaluateFullscreenMode() {
