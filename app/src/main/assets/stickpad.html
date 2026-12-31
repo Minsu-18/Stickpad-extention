@@ -59,7 +59,7 @@
       --indigo-grad: linear-gradient(180deg, #6366f1 0%, #4f46e5 100%);
       --indigo-lip: #3730a3;
       --amber: #f59e0b;
-      --cyan: #22d3ee;
+      --cyan: #ffa500;
       --purple: #a855f7;
       --danger: #ef4444;
       --danger-soft: rgba(127, 29, 29, 0.48);
@@ -180,20 +180,17 @@
     /* ============================================================
        Translucent Glass App Header
        ============================================================ */
-    .app-header {
-      height: 52px;
-      flex-shrink: 0;
-      padding: 0 16px;
-      background: var(--bg-surface);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      z-index: 30;
+        .app-header {
+      display: none !important;
     }
+    html, body {
+      background: transparent !important;
+      background-image: none !important;
+    }
+    #keyboard {
+      max-height: 100vh !important;
+    }
+
 
     .brand {
       display: flex;
@@ -845,7 +842,7 @@
       box-shadow: 0 0 12px rgba(6, 182, 212, 0.35) !important;
     }
     .mod-ctrl-locked {
-      background: linear-gradient(180deg, #22d3ee 0%, #0891b2 100%) !important;
+      background: linear-gradient(180deg, #ffa500 0%, #0891b2 100%) !important;
       border-color: #a5f3fc !important;
       color: #090d16 !important;
       box-shadow: 0 0 16px rgba(6, 182, 212, 0.55), 0 2px 0 #155e75 !important;
@@ -1145,7 +1142,7 @@
       width: 24px;
       height: 100%;
       margin: 0;
-      accent-color: #22d3ee;
+      accent-color: #ffa500;
       cursor: pointer;
     }
     .tp-sens-val {
@@ -1246,30 +1243,66 @@
       pointer-events: none;
     }
 
-    /* Virtual Cursor (strictly pointer-events: none) */
+        /* Virtual Cursor (strictly pointer-events: none) */
     #virtualCursor {
       position: fixed;
       left: 50vw;
       top: 40vh;
       width: 24px;
       height: 24px;
-      z-index: 120;
+      z-index: 9999;
       pointer-events: none !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       transform: translate(-2px, -2px);
       filter: drop-shadow(0 3px 8px rgba(6, 182, 212, 0.55));
     }
-    .cursor-pulse {
+    #virtualCursor.cursor-text {
+      transform: translate(-12px, -12px); /* centers the I-beam */
+    }
+    #virtualCursor.cursor-pointer {
+      transform: translate(-6px, -2px); /* aligns fingertip of hand */
+    }
+
+        .cursor-pulse {
       position: fixed;
       width: 28px;
       height: 28px;
       border-radius: 50%;
       border: 2px solid var(--cyan);
       background: rgba(34, 211, 238, 0.22);
-      z-index: 119;
+      z-index: 9998;
       pointer-events: none !important;
       transform: translate(-50%, -50%) scale(0.32);
       animation: pulse-out 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
+
+    .swipe-dot {
+      position: fixed;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffa500;
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.95), 0 0 0 2px rgba(9, 13, 22, 0.75);
+      z-index: 99999;
+      pointer-events: none !important;
+      transform: translate(-50%, -50%);
+      animation: swipeDotMove 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes swipeDotMove {
+      0% {
+        transform: translate(-50%, -50%) scale(1);
+        opacity: 1;
+      }
+      100% {
+        transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, 0px))) scale(0.6);
+        opacity: 0;
+      }
+    }
+
+
     @keyframes pulse-out {
       to { transform: translate(-50%, -50%) scale(2.6); opacity: 0; }
     }
@@ -1382,6 +1415,14 @@
   </style>
 </head>
 <body>
+  
+  <!-- TEMPORARY TEST BOX (comment out after testing) -->
+ <!-- <div id="testBoxWrap" style="padding:10px; z-index:200; position:relative;">
+    <textarea id="testInput" rows="3" placeholder="Tap here and type to test StickPad..."
+      style="width:100%; border-radius:12px; padding:10px; font-size:15px; border:1px solid #334155; background:#0f172a; color:#f8fafc; outline:none;"></textarea>
+  </div> -->
+  <!-- END TEMPORARY TEST BOX -->
+  
   <div id="errorBanner" class="hidden" role="alert">
     <span id="errorBannerText"></span>
     <button id="dismissErrorBtn" type="button">Dismiss</button>
@@ -1560,7 +1601,7 @@
 
   <div id="virtualCursor" class="hidden" aria-hidden="true">
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-      <path d="M4 2L20 12L12.5 13.5L9.5 21L4 2Z" fill="#22d3ee" stroke="#090d16" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M4 2L20 12L12.5 13.5L9.5 21L4 2Z" fill="#ffa500" stroke="#090d16" stroke-width="1.8" stroke-linejoin="round"/>
     </svg>
   </div>
 
@@ -1604,6 +1645,16 @@
   <div id="toast"></div>
 
   <script>
+
+    if (!window.AndroidBridge) {
+  window.AndroidBridge = {
+    commitText: (t) => console.log("Mock commitText:", t),
+    sendBackspace: () => console.log("Mock backspace"),
+    sendEnter: () => console.log("Mock enter"),
+    hideKeyboard: () => console.log("Mock hide")
+  };
+}
+
     (function () {
       'use strict';
 
@@ -1636,7 +1687,7 @@
           shortcuts: 'stickpad_v6_shortcuts',
           usage: 'stickpad_v6_usage_cache'
         };
-        var TOP_SAFE = 52;
+        var TOP_SAFE = 0;
         var MAX_UNDO = 120;
 
         function readJson(key, fallback) {
@@ -1859,7 +1910,11 @@
           }
         }
 
-        function hideKeyboard() {
+                function hideKeyboard() {
+          if (window.AndroidBridge && typeof window.AndroidBridge.hideKeyboard === 'function') {
+            window.AndroidBridge.hideKeyboard();
+            return;
+          }
           if (state.visible) {
             state.visible = false;
             saveState();
@@ -2150,6 +2205,33 @@
         var cursorX = Math.round((window.innerWidth || 800) / 2);
         var cursorY = Math.round((window.innerHeight || 600) * 0.35);
 
+                var lastCursorShape = 'default';
+        var CURSOR_SVGS = {
+          default: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M4 2L20 12L12.5 13.5L9.5 21L4 2Z" fill="#ffa500" stroke="#090d16" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+          text: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M9 4h6M9 20h6M12 4v16" stroke="#ffa500" stroke-width="2.4" stroke-linecap="round"/><path d="M9 4h6M9 20h6M12 4v16" stroke="#090d16" stroke-width="0.9" stroke-linecap="round"/></svg>',
+          pointer: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V11m0-2a1.5 1.5 0 0 1 3 0v2m0-1a1.5 1.5 0 0 1 3 0v5.5a5 5 0 0 1-5 5h-2a5 5 0 0 1-4.2-2.3l-2.5-3.8a1.4 1.4 0 0 1 2.2-1.7L9 14" fill="#ffa500" stroke="#090d16" stroke-width="1.5" stroke-linejoin="round"/></svg>'
+        };
+
+        function updateCursorShape() {
+          var el = document.elementFromPoint(cursorX, cursorY);
+          var shape = 'default';
+          if (el && el !== virtualCursor) {
+            var tag = el.tagName;
+            if (tag === 'TEXTAREA' || (tag === 'INPUT' && el.type !== 'button' && el.type !== 'submit' && el.type !== 'range' && el.type !== 'checkbox' && el.type !== 'radio') || el.isContentEditable) {
+              shape = 'text';
+            } else if (tag === 'BUTTON' || tag === 'A' || tag === 'SELECT' || el.closest('button, a, [role="button"]')) {
+              shape = 'pointer';
+            }
+          }
+          if (shape !== lastCursorShape) {
+            lastCursorShape = shape;
+            virtualCursor.innerHTML = CURSOR_SVGS[shape];
+            virtualCursor.classList.remove('cursor-text', 'cursor-pointer');
+            if (shape === 'text') virtualCursor.classList.add('cursor-text');
+            else if (shape === 'pointer') virtualCursor.classList.add('cursor-pointer');
+          }
+        }
+
         function updateCursorPos() {
           var vw = window.innerWidth || 800;
           var vh = window.innerHeight || 600;
@@ -2157,7 +2239,9 @@
           cursorY = Math.max(4, Math.min(vh - 4, cursorY));
           virtualCursor.style.left = cursorX + 'px';
           virtualCursor.style.top = cursorY + 'px';
+          updateCursorShape();
         }
+
         function spawnPulse() {
           var p = document.createElement('div');
           p.className = 'cursor-pulse';
@@ -2166,6 +2250,22 @@
           document.body.appendChild(p);
           setTimeout(function () { if (p.parentNode) p.parentNode.removeChild(p); }, 420);
         }
+                function spawnSwipeDot(dir) {
+          var d = document.createElement('div');
+          d.className = 'swipe-dot';
+          d.style.left = cursorX + 'px';
+          d.style.top = cursorY + 'px';
+          var dist = 140;
+          var dx = dir === 'left' ? -dist : (dir === 'right' ? dist : 0);
+          var dy = dir === 'up' ? -dist : (dir === 'down' ? dist : 0);
+          d.style.setProperty('--dx', dx + 'px');
+          d.style.setProperty('--dy', dy + 'px');
+          document.body.appendChild(d);
+          setTimeout(function () {
+            if (d.parentNode) d.parentNode.removeChild(d);
+          }, 480);
+        }
+
         function hideContextMenu() { virtualContextMenu.classList.add('hidden'); }
 
         function setMouseMode(enable) {
@@ -2293,12 +2393,12 @@
           var target = document.elementFromPoint(cursorX, cursorY);
           if (!target || target === virtualCursor || kb.contains(target)) target = document.body;
 
-          spawnPulse();
+          spawnSwipeDot(dir);
 
           isDispatchingSynthetic = true;
           try {
-            var wheelDeltaX = dir === 'left' ? 120 : (dir === 'right' ? -120 : 0);
-            var wheelDeltaY = dir === 'up' ? 120 : (dir === 'down' ? -120 : 0);
+            var wheelDeltaX = dir === 'left' ? 300 : (dir === 'right' ? -300 : 0);
+            var wheelDeltaY = dir === 'up' ? 300 : (dir === 'down' ? -300 : 0);
             target.dispatchEvent(new WheelEvent('wheel', {
               deltaX: wheelDeltaX,
               deltaY: wheelDeltaY,
@@ -2313,7 +2413,7 @@
           }
 
           if (dir === 'up' || dir === 'down') {
-            var scrollAmtY = dir === 'up' ? 120 : -120;
+            var scrollAmtY = dir === 'up' ? 300 : -300;
             var scroller = target;
             var scrolled = false;
             while (scroller && scroller !== document.body && scroller !== document.documentElement) {
@@ -2328,7 +2428,7 @@
               try { window.scrollBy(0, scrollAmtY); } catch (e) {}
             }
           } else {
-            var scrollAmtX = dir === 'left' ? 120 : -120;
+            var scrollAmtX = dir === 'left' ? 300 : -300;
             var scrollerX = target;
             var scrolledX = false;
             while (scrollerX && scrollerX !== document.body && scrollerX !== document.documentElement) {
@@ -3353,13 +3453,16 @@
             if (matches.length) {
               var top = applyShiftWord(matches[0]);
               recordWordUsage(matches[0]);
-              var t = getTarget();
+                            var t = getTarget();
               if (t) {
                 var pos = t.selectionStart != null ? t.selectionStart : t.value.length;
                 var needSpace = pos > 0 && !/\s$/.test(t.value.slice(0, pos));
                 lastSwipedInfo = { start: pos + (needSpace ? 1 : 0), len: top.length + 1 };
                 insertText((needSpace ? ' ' : '') + top + ' ');
+              } else if (window.AndroidBridge) {
+                window.AndroidBridge.commitText(top + ' ');
               }
+
               renderSuggestionPills(matches, true);
             }
           }
@@ -3698,3 +3801,4 @@
   </script>
 </body>
 </html>
+
