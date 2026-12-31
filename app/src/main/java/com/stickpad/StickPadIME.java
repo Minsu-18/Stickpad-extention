@@ -6,33 +6,71 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.inputmethod.InputConnection;
+import android.webkit.ConsoleMessage;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.Toast;
 
 public class StickPadIME extends InputMethodService {
 
     private WebView webView;
 
     @Override
-public View onCreateInputView() {
-    android.widget.Button testBtn = new android.widget.Button(this);
-    testBtn.setText("STICKPAD IS ALIVE - TAP TO TYPE");
-    testBtn.setBackgroundColor(android.graphics.Color.RED);
-    testBtn.setTextColor(android.graphics.Color.WHITE);
-    testBtn.setMinHeight((int) (200 * getResources().getDisplayMetrics().density));
-    testBtn.setOnClickListener(v -> {
-        InputConnection ic = getCurrentInputConnection();
-        if (ic != null) ic.commitText("Hello ", 1);
-    });
-    return testBtn;
-}
+    public View onCreateInputView() {
+        FrameLayout container = new FrameLayout(this);
+        container.setBackgroundColor(Color.parseColor("#1e1e1e"));
+
+        int heightPx = (int) (380 * getResources().getDisplayMetrics().density);
+        container.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                heightPx
+        ));
+
+        webView = new WebView(this);
+        webView.setBackgroundColor(Color.parseColor("#1e1e1e"));
+        webView.setWebViewClient(new WebViewClient());
+
+        // Shows JavaScript errors as a popup toast on your tablet screen
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onConsoleMessage(ConsoleMessage consoleMessage) {
+                if (consoleMessage.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
+                    Toast.makeText(
+                        StickPadIME.this,
+                        "JS Error: " + consoleMessage.message(),
+                        Toast.LENGTH_LONG
+                    ).show();
+                }
+                return true;
+            }
+        });
+
+        WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(true);
+        settings.setAllowContentAccess(true);
+
+        webView.addJavascriptInterface(new KeyboardBridge(), "AndroidBridge");
+        webView.loadUrl("file:///android_asset/stickpad.html");
+
+        FrameLayout.LayoutParams webParams = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                heightPx
+        );
+        container.addView(webView, webParams);
+        return container;
+    }
 
     @Override
     public boolean onEvaluateFullscreenMode() {
-        return false; // Keeps the app visible behind the keyboard
+        return false;
     }
 
     public class KeyboardBridge {
