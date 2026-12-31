@@ -32,10 +32,9 @@ public class StickPadOverlayService extends Service {
         return null;
     }
 
-    @Override
+     @Override
     public void onCreate() {
         super.onCreate();
-        Toast.makeText(this, "Overlay Service Started", Toast.LENGTH_SHORT).show();
 
         try {
             windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
@@ -45,11 +44,16 @@ public class StickPadOverlayService extends Service {
                     : WindowManager.LayoutParams.TYPE_PHONE;
 
             int flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                    | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
                     | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS;
 
             float density = getResources().getDisplayMetrics().density;
             int initW = Math.round(560 * density);
             int initH = Math.round(410 * density);
+
+            // Use real display bounds so split screen doesn't skew initial placement
+            android.util.DisplayMetrics realMetrics = new android.util.DisplayMetrics();
+            windowManager.getDefaultDisplay().getRealMetrics(realMetrics);
 
             params = new WindowManager.LayoutParams(
                     initW,
@@ -59,12 +63,11 @@ public class StickPadOverlayService extends Service {
                     PixelFormat.TRANSLUCENT
             );
             params.gravity = Gravity.TOP | Gravity.START;
-            params.x = Math.max(0, (getResources().getDisplayMetrics().widthPixels - initW) / 2);
-            params.y = Math.max(0, getResources().getDisplayMetrics().heightPixels - initH);
+            params.x = Math.max(0, (realMetrics.widthPixels - initW) / 2);
+            params.y = Math.max(0, realMetrics.heightPixels - initH);
 
             webView = new WebView(this);
-            // Temporary light red tint so we can see the overlay window even if HTML is blank
-            webView.setBackgroundColor(Color.parseColor("#33FF0000"));
+            webView.setBackgroundColor(Color.TRANSPARENT);
             webView.setWebViewClient(new WebViewClient());
             webView.setWebChromeClient(new WebChromeClient() {
                 @Override
@@ -90,11 +93,11 @@ public class StickPadOverlayService extends Service {
             webView.loadUrl("file:///android_asset/stickpad.html");
 
             windowManager.addView(webView, params);
-            Toast.makeText(this, "Overlay Added OK", Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
             Toast.makeText(this, "Overlay Error: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
+
 
     @Override
     public void onDestroy() {
