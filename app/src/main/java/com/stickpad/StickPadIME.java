@@ -1,158 +1,45 @@
 package com.stickpad;
 
-import android.graphics.drawable.ColorDrawable;
-import android.content.Context;
-import android.view.inputmethod.InputMethodManager;
 import android.graphics.Color;
-import android.graphics.Region;
 import android.inputmethodservice.InputMethodService;
-import android.os.Handler;
-import android.os.Looper;
-import android.view.KeyEvent;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.Window;
-import android.view.inputmethod.InputConnection;
-import android.webkit.ConsoleMessage;
-import android.webkit.JavascriptInterface;
-import android.webkit.WebChromeClient;
-import android.webkit.WebSettings;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
+import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
 public class StickPadIME extends InputMethodService {
 
-    private WebView webView;
-    private final Region touchableRegion = new Region();
-
     @Override
     public View onCreateInputView() {
-        FrameLayout container = new FrameLayout(this);
-        container.setBackgroundColor(Color.parseColor("#55FF0000")); // Temporary red tint
-        container.setLayoutParams(new ViewGroup.LayoutParams(
+        Toast.makeText(this, "StickPad Native Test OK", Toast.LENGTH_LONG).show();
+
+        FrameLayout box = new FrameLayout(this);
+        box.setBackgroundColor(Color.parseColor("#CCFF0000"));
+        box.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
+                500 // fixed 500px height so it cannot collapse to 0
         ));
 
-        webView = new WebView(this);
-        webView.setBackgroundColor(Color.TRANSPARENT);
-        webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
-        webView.setWebViewClient(new WebViewClient());
-
-        webView.setWebChromeClient(new WebChromeClient() {
-            @Override
-            public boolean onConsoleMessage(ConsoleMessage consoleMessage) {
-                if (consoleMessage.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
-                    Toast.makeText(
-                        StickPadIME.this,
-                        "JS Error: " + consoleMessage.message(),
-                        Toast.LENGTH_LONG
-                    ).show();
-                }
-                return true;
+        Button btn = new Button(this);
+        btn.setText("STICKPAD WORKS - TAP TO TYPE A");
+        FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER
+        );
+        btn.setOnClickListener(v -> {
+            if (getCurrentInputConnection() != null) {
+                getCurrentInputConnection().commitText("A", 1);
             }
         });
-
-        WebSettings settings = webView.getSettings();
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
-        settings.setAllowFileAccess(true);
-        settings.setAllowContentAccess(true);
-
-        webView.addJavascriptInterface(new KeyboardBridge(), "AndroidBridge");
-        webView.loadUrl("file:///android_asset/stickpad.html");
-
-        FrameLayout.LayoutParams webParams = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
-        );
-        container.addView(webView, webParams);
-        return container;
+        box.addView(btn, bp);
+        return box;
     }
-
-@Override
-public void onConfigureWindow(Window win, boolean isFullscreen, boolean isCandidatesOnly) {
-    super.onConfigureWindow(win, isFullscreen, isCandidatesOnly);
-    win.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-    win.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-    win.setDimAmount(0f);
-}
-
-    @Override
-    public void onComputeInsets(Insets outInsets) {
-        super.onComputeInsets(outInsets);
-        int screenHeight = getResources().getDisplayMetrics().heightPixels;
-        outInsets.contentTopInsets = screenHeight;
-        outInsets.visibleTopInsets = screenHeight;
-        outInsets.touchableInsets = Insets.TOUCHABLE_INSETS_VISIBLE;
-    }
-
 
     @Override
     public boolean onEvaluateFullscreenMode() {
         return false;
-    }
-
-    public class KeyboardBridge {
-
-        @JavascriptInterface
-        public void updateTouchableRegion(int left, int top, int right, int bottom) {
-            new Handler(Looper.getMainLooper()).post(() -> {
-                touchableRegion.set(left, top, right, bottom);
-                if (getWindow() != null && getWindow().getWindow() != null) {
-                    getWindow().getWindow().getDecorView().requestLayout();
-                }
-            });
-        }
-
-        @JavascriptInterface
-        public void commitText(String text) {
-            InputConnection ic = getCurrentInputConnection();
-            if (ic != null) {
-                ic.commitText(text, 1);
-            }
-        }
-
-        @JavascriptInterface
-        public void sendBackspace() {
-            InputConnection ic = getCurrentInputConnection();
-            if (ic != null) {
-                ic.deleteSurroundingText(1, 0);
-            }
-        }
-
-        @JavascriptInterface
-        public void sendDelete() {
-            InputConnection ic = getCurrentInputConnection();
-            if (ic != null) {
-                ic.deleteSurroundingText(0, 1);
-            }
-        }
-
-        @JavascriptInterface
-        public void sendEnter() {
-            InputConnection ic = getCurrentInputConnection();
-            if (ic != null) {
-                ic.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER));
-                ic.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER));
-            }
-        }
-
-        @JavascriptInterface
-        public void hideKeyboard() {
-            new Handler(Looper.getMainLooper()).post(() -> requestHideSelf(0));
-        }
-        @JavascriptInterface
-        public void showKeyboardPicker() {
-         new Handler(Looper.getMainLooper()).post(() -> {
-             InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-             if (imm != null) {
-                 imm.showInputMethodPicker();
-             }
-         });
-     }
-        
     }
 }
