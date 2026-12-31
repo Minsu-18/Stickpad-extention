@@ -1,12 +1,14 @@
 package com.stickpad;
 
 import android.graphics.Color;
+import android.graphics.Region;
 import android.inputmethodservice.InputMethodService;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.view.inputmethod.InputConnection;
 import android.webkit.ConsoleMessage;
 import android.webkit.JavascriptInterface;
@@ -20,23 +22,21 @@ import android.widget.Toast;
 public class StickPadIME extends InputMethodService {
 
     private WebView webView;
+    private final Region touchableRegion = new Region();
 
     @Override
     public View onCreateInputView() {
         FrameLayout container = new FrameLayout(this);
-        container.setBackgroundColor(Color.parseColor("#1e1e1e"));
-
-        int heightPx = (int) (380 * getResources().getDisplayMetrics().density);
+        container.setBackgroundColor(Color.TRANSPARENT);
         container.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                heightPx
+                ViewGroup.LayoutParams.MATCH_PARENT
         ));
 
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.parseColor("#1e1e1e"));
+        webView.setBackgroundColor(Color.TRANSPARENT);
         webView.setWebViewClient(new WebViewClient());
 
-        // Shows JavaScript errors as a popup toast on your tablet screen
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onConsoleMessage(ConsoleMessage consoleMessage) {
@@ -62,10 +62,24 @@ public class StickPadIME extends InputMethodService {
 
         FrameLayout.LayoutParams webParams = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
-                heightPx
+                FrameLayout.LayoutParams.MATCH_PARENT
         );
         container.addView(webView, webParams);
         return container;
+    }
+
+    @Override
+    public void onConfigureWindow(Window win, boolean isFullscreen, boolean isCandidatesOnly) {
+        super.onConfigureWindow(win, isFullscreen, isCandidatesOnly);
+        win.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+    }
+
+    @Override
+    public void onComputeInsets(Insets outInsets) {
+        super.onComputeInsets(outInsets);
+        outInsets.contentTopInsets = outInsets.visibleTopInsets;
+        outInsets.touchableInsets = Insets.TOUCHABLE_INSETS_REGION;
+        outInsets.touchableRegion.set(touchableRegion);
     }
 
     @Override
@@ -74,6 +88,16 @@ public class StickPadIME extends InputMethodService {
     }
 
     public class KeyboardBridge {
+
+        @JavascriptInterface
+        public void updateTouchableRegion(int left, int top, int right, int bottom) {
+            new Handler(Looper.getMainLooper()).post(() -> {
+                touchableRegion.set(left, top, right, bottom);
+                if (getWindow() != null && getWindow().getWindow() != null) {
+                    getWindow().getWindow().getDecorView().requestLayout();
+                }
+            });
+        }
 
         @JavascriptInterface
         public void commitText(String text) {
@@ -88,6 +112,14 @@ public class StickPadIME extends InputMethodService {
             InputConnection ic = getCurrentInputConnection();
             if (ic != null) {
                 ic.deleteSurroundingText(1, 0);
+            }
+        }
+
+        @JavascriptInterface
+        public void sendDelete() {
+            InputConnection ic = getCurrentInputConnection();
+            if (ic != null) {
+                ic.deleteSurroundingText(0, 1);
             }
         }
 
