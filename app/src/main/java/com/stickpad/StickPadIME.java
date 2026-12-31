@@ -1,45 +1,140 @@
 package com.stickpad;
 
+import android.content.Context;
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.inputmethodservice.InputMethodService;
-import android.view.Gravity;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
+import android.view.Window;
+import android.view.inputmethod.InputConnection;
+import android.view.inputmethod.InputMethodManager;
+import android.webkit.ConsoleMessage;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
 public class StickPadIME extends InputMethodService {
 
+    private WebView webView;
+
     @Override
     public View onCreateInputView() {
-        Toast.makeText(this, "StickPad Native Test OK", Toast.LENGTH_LONG).show();
+        int heightPx = Math.round(420 * getResources().getDisplayMetrics().density);
 
-        FrameLayout box = new FrameLayout(this);
-        box.setBackgroundColor(Color.parseColor("#CCFF0000"));
-        box.setLayoutParams(new ViewGroup.LayoutParams(
+        FrameLayout container = new FrameLayout(this);
+        container.setBackgroundColor(Color.TRANSPARENT);
+        container.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                500 // fixed 500px height so it cannot collapse to 0
+                heightPx
         ));
 
-        Button btn = new Button(this);
-        btn.setText("STICKPAD WORKS - TAP TO TYPE A");
-        FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-                Gravity.CENTER
-        );
-        btn.setOnClickListener(v -> {
-            if (getCurrentInputConnection() != null) {
-                getCurrentInputConnection().commitText("A", 1);
+        webView = new WebView(this);
+        webView.setBackgroundColor(Color.TRANSPARENT);
+        webView.setWebViewClient(new WebViewClient());
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onConsoleMessage(ConsoleMessage consoleMessage) {
+                if (consoleMessage.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
+                    Toast.makeText(
+                        StickPadIME.this,
+                        "JS Error: " + consoleMessage.message(),
+                        Toast.LENGTH_LONG
+                    ).show();
+                }
+                return true;
             }
         });
-        box.addView(btn, bp);
-        return box;
+
+        WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(true);
+        settings.setAllowContentAccess(true);
+
+        webView.addJavascriptInterface(new KeyboardBridge(), "AndroidBridge");
+        webView.loadUrl("file:///android_asset/stickpad.html");
+
+        FrameLayout.LayoutParams webParams = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                heightPx
+        );
+        container.addView(webView, webParams);
+        return container;
+    }
+
+    @Override
+    public void onConfigureWindow(Window win, boolean isFullscreen, boolean isCandidatesOnly) {
+        super.onConfigureWindow(win, isFullscreen, isCandidatesOnly);
+        win.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        win.setDimAmount(0f);
     }
 
     @Override
     public boolean onEvaluateFullscreenMode() {
         return false;
+    }
+
+    public class KeyboardBridge {
+
+        @JavascriptInterface
+        public void updateTouchableRegion(int left, int top, int right, int bottom) {
+            // Kept as a no-op while confirming WebView renders cleanly
+        }
+
+        @JavascriptInterface
+        public void commitText(String text) {
+            InputConnection ic = getCurrentInputConnection();
+            if (ic != null) {
+                ic.commitText(text, 1);
+            }
+        }
+
+        @JavascriptInterface
+        public void sendBackspace() {
+            InputConnection ic = getCurrentInputConnection();
+            if (ic != null) {
+                ic.deleteSurroundingText(1, 0);
+            }
+        }
+
+        @JavascriptInterface
+        public void sendDelete() {
+            InputConnection ic = getCurrentInputConnection();
+            if (ic != null) {
+                ic.deleteSurroundingText(0, 1);
+            }
+        }
+
+        @JavascriptInterface
+        public void sendEnter() {
+            InputConnection ic = getCurrentInputConnection();
+            if (ic != null) {
+                ic.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER));
+                ic.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER));
+            }
+        }
+
+        @JavascriptInterface
+        public void hideKeyboard() {
+            new Handler(Looper.getMainLooper()).post(() -> requestHideSelf(0));
+        }
+
+        @JavascriptInterface
+        public void showKeyboardPicker() {
+            new Handler(Looper.getMainLooper()).post(() -> {
+                InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (imm != null) {
+                    imm.showInputMethodPicker();
+                }
+            });
+        }
     }
 }
