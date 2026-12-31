@@ -1,5 +1,7 @@
 package com.stickpad;
 
+import android.content.Context;
+import android.view.inputmethod.InputMethodManager;
 import android.graphics.Color;
 import android.graphics.Region;
 import android.inputmethodservice.InputMethodService;
@@ -136,5 +138,15 @@ public class StickPadIME extends InputMethodService {
         public void hideKeyboard() {
             new Handler(Looper.getMainLooper()).post(() -> requestHideSelf(0));
         }
+        @JavascriptInterface
+        public void showKeyboardPicker() {
+         new Handler(Looper.getMainLooper()).post(() -> {
+             InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+             if (imm != null) {
+                 imm.showInputMethodPicker();
+             }
+         });
+     }
+        
     }
 }
