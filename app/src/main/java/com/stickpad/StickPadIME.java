@@ -80,21 +80,14 @@ public void onConfigureWindow(Window win, boolean isFullscreen, boolean isCandid
     win.setDimAmount(0f);
 }
 
-@Override
-public void onComputeInsets(Insets outInsets) {
-    super.onComputeInsets(outInsets);
-    int screenHeight = getResources().getDisplayMetrics().heightPixels;
-    // Keep Android from pushing the app upward or treating the whole screen as covered
-    outInsets.contentTopInsets = screenHeight;
-    outInsets.visibleTopInsets = screenHeight;
-    if (!touchableRegion.isEmpty()) {
-        outInsets.touchableInsets = Insets.TOUCHABLE_INSETS_REGION;
-        outInsets.touchableRegion.set(touchableRegion);
-    } else {
-        // Fallback before JS sends the first bounding box
+    @Override
+    public void onComputeInsets(Insets outInsets) {
+        super.onComputeInsets(outInsets);
+        int screenHeight = getResources().getDisplayMetrics().heightPixels;
+        outInsets.contentTopInsets = screenHeight;
+        outInsets.visibleTopInsets = screenHeight;
         outInsets.touchableInsets = Insets.TOUCHABLE_INSETS_VISIBLE;
     }
-}
 
 
     @Override
