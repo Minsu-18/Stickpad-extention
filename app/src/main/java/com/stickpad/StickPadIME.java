@@ -1,41 +1,46 @@
 package com.stickpad;
 
+import android.graphics.Color;
 import android.inputmethodservice.InputMethodService;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.inputmethod.InputConnection;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
-import android.graphics.Color;
+import android.widget.FrameLayout;
 
 public class StickPadIME extends InputMethodService {
 
     private WebView webView;
 
-       @Override
-public View onCreateInputView() {
-    webView = new WebView(this);
-    webView.setBackgroundColor(Color.parseColor("#1e1e1e"));
+    @Override
+    public View onCreateInputView() {
+        webView = new WebView(this);
+        webView.setBackgroundColor(Color.parseColor("#1e1e1e"));
 
-    int heightDp = 380;
-    int heightPx = (int) (heightDp * getResources().getDisplayMetrics().density);
-    webView.setLayoutParams(new android.view.ViewGroup.LayoutParams(
-            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-            heightPx
-    ));
+        int heightDp = 380;
+        int heightPx = (int) (heightDp * getResources().getDisplayMetrics().density);
+        webView.setMinimumHeight(heightPx);
+        webView.setLayoutParams(new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                heightPx
+        ));
 
-    WebSettings settings = webView.getSettings();
-    settings.setJavaScriptEnabled(true);
-    settings.setDomStorageEnabled(true);
+        WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
 
-    webView.addJavascriptInterface(new KeyboardBridge(), "AndroidBridge");
-    webView.loadUrl("file:///android_asset/stickpad.html");
-    return webView;
-}
+        webView.addJavascriptInterface(new KeyboardBridge(), "AndroidBridge");
+        webView.loadUrl("file:///android_asset/stickpad.html");
+        return webView;
+    }
+
     @Override
     public boolean onEvaluateFullscreenMode() {
-        return false; // Stops the white text box from covering the whole screen
+        return false; // Keeps the app visible behind the keyboard
     }
 
     public class KeyboardBridge {
@@ -67,7 +72,7 @@ public View onCreateInputView() {
 
         @JavascriptInterface
         public void hideKeyboard() {
-            requestHideSelf(0);
+            new Handler(Looper.getMainLooper()).post(() -> requestHideSelf(0));
         }
     }
 }
