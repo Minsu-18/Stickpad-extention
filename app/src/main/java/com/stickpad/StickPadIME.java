@@ -77,6 +77,7 @@ public class StickPadIME extends InputMethodService {
         if(finishingInput){
         stopService(new Intent(this, StickPadOverlayService.class));
     }
+    }
 
     public void commitText(String text) {
         InputConnection ic = getCurrentInputConnection();
