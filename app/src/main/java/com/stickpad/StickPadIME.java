@@ -30,7 +30,7 @@ public class StickPadIME extends InputMethodService {
     @Override
     public View onCreateInputView() {
         FrameLayout container = new FrameLayout(this);
-        container.setBackgroundColor((Color.parseColor("#55FF0000")); // Temporary red tint
+        container.setBackgroundColor(Color.parseColor("#55FF0000")); // Temporary red tint
         container.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
