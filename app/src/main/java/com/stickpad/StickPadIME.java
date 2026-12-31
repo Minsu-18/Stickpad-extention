@@ -2,6 +2,7 @@ package com.stickpad;
 
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.Region;
 import android.graphics.drawable.ColorDrawable;
 import android.inputmethodservice.InputMethodService;
 import android.os.Handler;
@@ -24,16 +25,15 @@ import android.widget.Toast;
 public class StickPadIME extends InputMethodService {
 
     private WebView webView;
+    private final Region touchableRegion = new Region();
 
     @Override
     public View onCreateInputView() {
-        int heightPx = Math.round(420 * getResources().getDisplayMetrics().density);
-
         FrameLayout container = new FrameLayout(this);
         container.setBackgroundColor(Color.TRANSPARENT);
         container.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                heightPx
+                ViewGroup.LayoutParams.MATCH_PARENT
         ));
 
         webView = new WebView(this);
@@ -64,7 +64,7 @@ public class StickPadIME extends InputMethodService {
 
         FrameLayout.LayoutParams webParams = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
-                heightPx
+                FrameLayout.LayoutParams.MATCH_PARENT
         );
         container.addView(webView, webParams);
         return container;
@@ -73,8 +73,25 @@ public class StickPadIME extends InputMethodService {
     @Override
     public void onConfigureWindow(Window win, boolean isFullscreen, boolean isCandidatesOnly) {
         super.onConfigureWindow(win, isFullscreen, isCandidatesOnly);
+        win.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         win.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         win.setDimAmount(0f);
+    }
+
+    @Override
+    public void onComputeInsets(Insets outInsets) {
+        super.onComputeInsets(outInsets);
+        int screenHeight = getResources().getDisplayMetrics().heightPixels;
+        // Keep Android from pushing the app up or treating the whole screen as covered
+        outInsets.contentTopInsets = screenHeight;
+        outInsets.visibleTopInsets = screenHeight;
+
+        if (!touchableRegion.isEmpty()) {
+            outInsets.touchableInsets = Insets.TOUCHABLE_INSETS_REGION;
+            outInsets.touchableRegion.set(touchableRegion);
+        } else {
+            outInsets.touchableInsets = Insets.TOUCHABLE_INSETS_VISIBLE;
+        }
     }
 
     @Override
@@ -86,7 +103,12 @@ public class StickPadIME extends InputMethodService {
 
         @JavascriptInterface
         public void updateTouchableRegion(int left, int top, int right, int bottom) {
-            // Kept as a no-op while confirming WebView renders cleanly
+            new Handler(Looper.getMainLooper()).post(() -> {
+                touchableRegion.set(left, top, right, bottom);
+                if (getWindow() != null && getWindow().getWindow() != null) {
+                    getWindow().getWindow().getDecorView().requestLayout();
+                }
+            });
         }
 
         @JavascriptInterface
