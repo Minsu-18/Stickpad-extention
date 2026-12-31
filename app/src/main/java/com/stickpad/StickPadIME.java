@@ -74,6 +74,7 @@ public class StickPadIME extends InputMethodService {
     @Override
     public void onFinishInputView(boolean finishingInput) {
         super.onFinishInputView(finishingInput);
+        if(finishingInput){
         stopService(new Intent(this, StickPadOverlayService.class));
     }
 
