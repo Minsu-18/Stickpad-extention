@@ -1,3 +1,37 @@
+package com.stickpad;
+
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.PixelFormat;
+import android.os.Build;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.WindowManager;
+import android.view.inputmethod.InputMethodManager;
+import android.webkit.ConsoleMessage;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+
+public class StickPadOverlayService extends Service {
+
+    private WindowManager windowManager;
+    private WindowManager.LayoutParams params;
+    private WebView webView;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+
     @Override
     public void onCreate() {
         super.onCreate();
@@ -61,3 +95,75 @@
             Toast.makeText(this, "Overlay Error: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
+
+    @Override
+    public void onDestroy() {
+        super.onDestroy();
+        if (webView != null && windowManager != null) {
+            try {
+                windowManager.removeView(webView);
+            } catch (Exception ignored) {}
+            webView.destroy();
+            webView = null;
+        }
+    }
+
+    public class OverlayBridge {
+
+        @JavascriptInterface
+        public void updateTouchableRegion(int left, int top, int right, int bottom) {
+            if (right <= left || bottom <= top) return;
+            mainHandler.post(() -> {
+                if (webView == null || windowManager == null) return;
+                params.x = left;
+                params.y = top;
+                params.width = right - left;
+                params.height = bottom - top;
+                try {
+                    windowManager.updateViewLayout(webView, params);
+                } catch (Exception ignored) {}
+            });
+        }
+
+        @JavascriptInterface
+        public void commitText(String text) {
+            StickPadIME ime = StickPadIME.getInstance();
+            if (ime != null) ime.commitText(text);
+        }
+
+        @JavascriptInterface
+        public void sendBackspace() {
+            StickPadIME ime = StickPadIME.getInstance();
+            if (ime != null) ime.sendBackspace();
+        }
+
+        @JavascriptInterface
+        public void sendDelete() {
+            StickPadIME ime = StickPadIME.getInstance();
+            if (ime != null) ime.sendDelete();
+        }
+
+        @JavascriptInterface
+        public void sendEnter() {
+            StickPadIME ime = StickPadIME.getInstance();
+            if (ime != null) ime.sendEnter();
+        }
+
+        @JavascriptInterface
+        public void hideKeyboard() {
+            mainHandler.post(() -> {
+                StickPadIME ime = StickPadIME.getInstance();
+                if (ime != null) ime.requestHideSelf(0);
+                stopSelf();
+            });
+        }
+
+        @JavascriptInterface
+        public void showKeyboardPicker() {
+            mainHandler.post(() -> {
+                InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (imm != null) imm.showInputMethodPicker();
+            });
+        }
+    }
+}
