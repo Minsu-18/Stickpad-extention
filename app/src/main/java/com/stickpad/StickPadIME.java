@@ -34,6 +34,10 @@ public class StickPadIME extends InputMethodService {
         webView.loadUrl("file:///android_asset/stickpad.html");
         return webView;
     }
+    @Override
+    public boolean onEvaluateFullscreenMode() {
+        return false; // Stops the white text box from covering the whole screen
+    }
 
     public class KeyboardBridge {
 
