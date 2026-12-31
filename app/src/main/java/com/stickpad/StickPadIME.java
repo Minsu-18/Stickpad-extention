@@ -17,26 +17,18 @@ public class StickPadIME extends InputMethodService {
     private WebView webView;
 
     @Override
-    public View onCreateInputView() {
-        webView = new WebView(this);
-        webView.setBackgroundColor(Color.parseColor("#1e1e1e"));
-
-        int heightDp = 380;
-        int heightPx = (int) (heightDp * getResources().getDisplayMetrics().density);
-        webView.setMinimumHeight(heightPx);
-        webView.setLayoutParams(new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                heightPx
-        ));
-
-        WebSettings settings = webView.getSettings();
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
-
-        webView.addJavascriptInterface(new KeyboardBridge(), "AndroidBridge");
-        webView.loadUrl("file:///android_asset/stickpad.html");
-        return webView;
-    }
+public View onCreateInputView() {
+    android.widget.Button testBtn = new android.widget.Button(this);
+    testBtn.setText("STICKPAD IS ALIVE - TAP TO TYPE");
+    testBtn.setBackgroundColor(android.graphics.Color.RED);
+    testBtn.setTextColor(android.graphics.Color.WHITE);
+    testBtn.setMinHeight((int) (200 * getResources().getDisplayMetrics().density));
+    testBtn.setOnClickListener(v -> {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic != null) ic.commitText("Hello ", 1);
+    });
+    return testBtn;
+}
 
     @Override
     public boolean onEvaluateFullscreenMode() {
