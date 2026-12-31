@@ -1646,14 +1646,16 @@
 
   <script>
 
-    if (!window.AndroidBridge) {
-  window.AndroidBridge = {
-    commitText: (t) => console.log("Mock commitText:", t),
-    sendBackspace: () => console.log("Mock backspace"),
-    sendEnter: () => console.log("Mock enter"),
-    hideKeyboard: () => console.log("Mock hide")
-  };
-}
+        if (!window.AndroidBridge) {
+      window.AndroidBridge = {
+        commitText: (t) => console.log("Mock commitText:", t),
+        sendBackspace: () => console.log("Mock backspace"),
+        sendEnter: () => console.log("Mock enter"),
+        hideKeyboard: () => console.log("Mock hide"),
+        showKeyboardPicker: () => console.log("Mock picker")
+      };
+    }
+
 
     (function () {
       'use strict';
@@ -1999,9 +2001,18 @@
           updateStats();
         }
 
-        function insertText(str) {
+          function insertText(str) {
           var t = getTarget();
-          if (!t) return;
+          if (!t) {
+            if (window.AndroidBridge) {
+              if (str === '\n' && typeof window.AndroidBridge.sendEnter === 'function') {
+                window.AndroidBridge.sendEnter();
+              } else if (typeof window.AndroidBridge.commitText === 'function') {
+                window.AndroidBridge.commitText(str);
+              }
+            }
+            return;
+          }
           if (/^[\s.,!?;:\n]/.test(str)) {
             recordLastCompletedWord(t);
           }
@@ -2020,9 +2031,16 @@
           }
         }
 
-        function deleteOneChar() {
+
+          function deleteOneChar() {
           var t = getTarget();
-          if (!t) return false;
+          if (!t) {
+            if (window.AndroidBridge && typeof window.AndroidBridge.sendBackspace === 'function') {
+              window.AndroidBridge.sendBackspace();
+              return true;
+            }
+            return false;
+          }
           var s = t.selectionStart != null ? t.selectionStart : t.value.length;
           var e = t.selectionEnd != null ? t.selectionEnd : t.value.length;
           if (s === 0 && e === 0) return false;
@@ -2037,7 +2055,13 @@
 
         function deleteForwardChar() {
           var t = getTarget();
-          if (!t) return false;
+          if (!t) {
+            if (window.AndroidBridge && typeof window.AndroidBridge.sendDelete === 'function') {
+              window.AndroidBridge.sendDelete();
+              return true;
+            }
+            return false;
+          }
           var s = t.selectionStart != null ? t.selectionStart : t.value.length;
           var e = t.selectionEnd != null ? t.selectionEnd : t.value.length;
           if (s === e && s >= t.value.length) return false;
@@ -3474,73 +3498,106 @@
         /* ============================================================
            13. Mode Switching, Spacebar Cursor Scrubbing & Key Actions
            ============================================================ */
-        var spaceScrubState = null;
-        var suppressSpaceClickUntil = 0;
+     var spaceScrubState = null;
+     var suppressSpaceClickUntil = 0;
+     var spaceLongPressTimer = null;
 
-        function updateSpaceScrubUI() {
-          var enabled = !!state.spaceScrub;
-          if (spaceScrubToggleBtn) {
-            spaceScrubToggleBtn.classList.toggle('space-scrub-on', enabled);
-            spaceScrubToggleBtn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
-          }
-          kb.querySelectorAll('button[data-action="space"]').forEach(function (btn) {
-            btn.classList.toggle('space-scrub-enabled', enabled);
-          });
-        }
+     function clearSpaceLongPress() {
+       if (spaceLongPressTimer) {
+         clearTimeout(spaceLongPressTimer);
+         spaceLongPressTimer = null;
+       }
+     }
 
-        if (spaceScrubToggleBtn) {
-          spaceScrubToggleBtn.addEventListener('click', function () {
-            state.spaceScrub = !state.spaceScrub;
-            saveState();
-            updateSpaceScrubUI();
-            showToast(state.spaceScrub ? 'Spacebar cursor ON' : 'Spacebar cursor OFF');
-          });
-        }
+     function updateSpaceScrubUI() {
+       var enabled = !!state.spaceScrub;
+       if (spaceScrubToggleBtn) {
+         spaceScrubToggleBtn.classList.toggle('space-scrub-on', enabled);
+         spaceScrubToggleBtn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+       }
+       kb.querySelectorAll('button[data-action="space"]').forEach(function (btn) {
+         btn.classList.toggle('space-scrub-enabled', enabled);
+       });
+     }
 
-        kb.addEventListener('pointerdown', function (e) {
-          if (!state.spaceScrub) return;
-          var sp = e.target.closest('button[data-action="space"]');
-          if (!sp) return;
-          e.preventDefault();
-          spaceScrubState = { id: e.pointerId, btn: sp, startX: e.clientX, lastStepX: e.clientX, moved: false };
-          try { sp.setPointerCapture(e.pointerId); } catch (err) {}
-        });
+     if (spaceScrubToggleBtn) {
+       spaceScrubToggleBtn.addEventListener('click', function () {
+         state.spaceScrub = !state.spaceScrub;
+         saveState();
+         updateSpaceScrubUI();
+         showToast(state.spaceScrub ? 'Spacebar cursor ON' : 'Spacebar cursor OFF');
+       });
+     }
 
-        kb.addEventListener('pointermove', function (e) {
-          if (!spaceScrubState || e.pointerId !== spaceScrubState.id) return;
-          if (!state.spaceScrub) return;
-          var dx = e.clientX - spaceScrubState.lastStepX;
-          if (Math.abs(dx) < 10) return;
-          var steps = Math.trunc(dx / 10);
-          if (!steps) return;
-          spaceScrubState.moved = true;
-          spaceScrubState.btn.classList.add('is-pressed');
-          spaceScrubState.lastStepX += steps * 10;
+     kb.addEventListener('pointerdown', function (e) {
+       var sp = e.target.closest('button[data-action="space"]');
+       if (!sp) return;
+       e.preventDefault();
+       clearSpaceLongPress();
 
-          var t = getTarget();
-          if (!t) return;
-          var len = t.value.length;
-          var cur = t.selectionStart != null ? t.selectionStart : len;
-          var nextPos = Math.max(0, Math.min(len, cur + steps));
-          try {
-            t.focus();
-            t.setSelectionRange(nextPos, nextPos);
-          } catch (err) {}
-          lastSwipedInfo = null;
-          updatePredictionBar();
-        });
+       spaceScrubState = {
+         id: e.pointerId,
+         btn: sp,
+         startX: e.clientX,
+         lastStepX: e.clientX,
+         moved: false,
+         longPressed: false
+       };
+       try { sp.setPointerCapture(e.pointerId); } catch (err) {}
 
-        function finishSpaceScrub(e) {
-          if (!spaceScrubState || (e && e.pointerId !== spaceScrubState.id)) return;
-          try { spaceScrubState.btn.releasePointerCapture(spaceScrubState.id); } catch (err) {}
-          spaceScrubState.btn.classList.remove('is-pressed');
-          if (spaceScrubState.moved) {
-            suppressSpaceClickUntil = Date.now() + 260;
-          }
-          spaceScrubState = null;
-        }
-        kb.addEventListener('pointerup', finishSpaceScrub);
-        kb.addEventListener('pointercancel', finishSpaceScrub);
+       // Long-press for 480ms opens the Android keyboard switcher
+       spaceLongPressTimer = setTimeout(function () {
+         if (spaceScrubState && !spaceScrubState.moved) {
+           spaceScrubState.longPressed = true;
+           suppressSpaceClickUntil = Date.now() + 500;
+           if (window.AndroidBridge && typeof window.AndroidBridge.showKeyboardPicker === 'function') {
+             window.AndroidBridge.showKeyboardPicker();
+           } else {
+             showToast('Keyboard switcher (Android only)');
+           }
+         }
+       }, 480);
+     });
+
+     kb.addEventListener('pointermove', function (e) {
+       if (!spaceScrubState || e.pointerId !== spaceScrubState.id) return;
+       if (Math.abs(e.clientX - spaceScrubState.startX) > 8) {
+         clearSpaceLongPress();
+       }
+       if (!state.spaceScrub || spaceScrubState.longPressed) return;
+       var dx = e.clientX - spaceScrubState.lastStepX;
+       if (Math.abs(dx) < 10) return;
+       var steps = Math.trunc(dx / 10);
+       if (!steps) return;
+       spaceScrubState.moved = true;
+       spaceScrubState.btn.classList.add('is-pressed');
+       spaceScrubState.lastStepX += steps * 10;
+
+       var t = getTarget();
+       if (!t) return;
+       var len = t.value.length;
+       var cur = t.selectionStart != null ? t.selectionStart : len;
+       var nextPos = Math.max(0, Math.min(len, cur + steps));
+       try {
+         t.focus();
+         t.setSelectionRange(nextPos, nextPos);
+       } catch (err) {}
+       lastSwipedInfo = null;
+       updatePredictionBar();
+     });
+
+     function finishSpaceScrub(e) {
+       clearSpaceLongPress();
+       if (!spaceScrubState || (e && e.pointerId !== spaceScrubState.id)) return;
+       try { spaceScrubState.btn.releasePointerCapture(spaceScrubState.id); } catch (err) {}
+       spaceScrubState.btn.classList.remove('is-pressed');
+       if (spaceScrubState.moved || spaceScrubState.longPressed) {
+         suppressSpaceClickUntil = Date.now() + 260;
+       }
+       spaceScrubState = null;
+     }
+     kb.addEventListener('pointerup', finishSpaceScrub);
+     kb.addEventListener('pointercancel', finishSpaceScrub);
 
         function setMode(mode) {
           currentMode = mode;
@@ -3681,7 +3738,28 @@
           lockBtn.classList.toggle('shift-caps', !!state.locked);
           updateStatusBadge();
           if (currentMode === 'qwerty' && !qwertyView.classList.contains('hidden')) resizeSwipeCanvas();
+          syncTouchableRegion();
         }
+        
+                function syncTouchableRegion() {
+          if (!window.AndroidBridge || typeof window.AndroidBridge.updateTouchableRegion !== 'function') {
+            return;
+          }
+          if (!state.visible || kb.classList.contains('hidden')) {
+            window.AndroidBridge.updateTouchableRegion(0, 0, 0, 0);
+            return;
+          }
+          var r = kb.getBoundingClientRect();
+          var dpr = window.devicePixelRatio || 1;
+          var pad = 28; // covers the outside resize handles
+          var left = Math.max(0, Math.round((r.left - pad) * dpr));
+          var top = Math.max(0, Math.round((r.top - pad) * dpr));
+          var right = Math.round((r.right + pad) * dpr);
+          var bottom = Math.round((r.bottom + pad) * dpr);
+          window.AndroidBridge.updateTouchableRegion(left, top, right, bottom);
+        }
+        
+
         closeDockPopoverBtn.addEventListener('click', function () { dockSizePopover.classList.add('hidden'); });
         document.querySelectorAll('.dock-opt-btn').forEach(function (btn) {
           btn.addEventListener('click', function () {
@@ -3733,6 +3811,7 @@
             highlightSnap(null); dragging = null;
             if (edge) state.dockedEdge = edge;
             saveState(); applyLayout();
+            syncTouchableRegion();
           }
           dh.addEventListener('pointerup', finishDrag);
           dh.addEventListener('pointercancel', finishDrag);
@@ -3762,6 +3841,7 @@
           function finishResize(e) {
             if (!resizing || e.pointerId !== resizing.id) return;
             resizing = null; saveState(); applyLayout();
+            syncTouchableRegion();
           }
           h.addEventListener('pointerup', finishResize);
           h.addEventListener('pointercancel', finishResize);
