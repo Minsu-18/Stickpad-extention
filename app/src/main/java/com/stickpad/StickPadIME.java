@@ -13,10 +13,18 @@ public class StickPadIME extends InputMethodService {
 
     private WebView webView;
 
-    @Override
+       @Override
     public View onCreateInputView() {
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.TRANSPARENT);
+        webView.setBackgroundColor(Color.parseColor("#1e1e1e")); // Dark background so you can see it load
+
+        // Force a real height (320dp converted to pixels) so Android doesn't collapse it to 0
+        int heightDp = 320;
+        int heightPx = (int) (heightDp * getResources().getDisplayMetrics().density);
+        webView.setLayoutParams(new android.view.ViewGroup.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                heightPx
+        ));
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
