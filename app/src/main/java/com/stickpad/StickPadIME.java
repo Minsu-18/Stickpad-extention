@@ -109,4 +109,13 @@ public class StickPadIME extends InputMethodService {
             ic.sendKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, keyCode, 0, KeyEvent.META_CTRL_ON));
         }
     }
+        public void sendKeyWithMeta(int keyCode, int metaState) {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic != null) {
+            long now = System.currentTimeMillis();
+            ic.sendKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0, metaState));
+            ic.sendKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, keyCode, 0, metaState));
+        }
+        }
+    
 }
