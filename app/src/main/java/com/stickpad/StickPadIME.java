@@ -12,6 +12,41 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.widget.Toast;
 
+    public String getTextBefore(int maxChars) {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return "";
+        CharSequence cs = ic.getTextBeforeCursor(maxChars, 0);
+        return cs == null ? "" : cs.toString();
+    }
+
+    public boolean replaceLastSpaceWithPeriod() {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return false;
+        CharSequence before = ic.getTextBeforeCursor(2, 0);
+        if (before != null && before.length() == 2 && before.charAt(1) == ' ' && before.charAt(0) != ' ' && before.charAt(0) != '.') {
+            ic.deleteSurroundingText(1, 0);
+            ic.commitText(". ", 1);
+            return true;
+        }
+        return false;
+    }
+
+    public void performCtrlAction(int keyCode) {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        if (keyCode == KeyEvent.KEYCODE_A) {
+            ic.performContextMenuAction(android.R.id.selectAll);
+        } else if (keyCode == KeyEvent.KEYCODE_C) {
+            ic.performContextMenuAction(android.R.id.copy);
+        } else if (keyCode == KeyEvent.KEYCODE_X) {
+            ic.performContextMenuAction(android.R.id.cut);
+        } else if (keyCode == KeyEvent.KEYCODE_V) {
+            ic.performContextMenuAction(android.R.id.paste);
+        } else {
+            sendCtrlKey(keyCode);
+        }
+    }
+
 public class StickPadIME extends InputMethodService {
 
     private static StickPadIME instance;
