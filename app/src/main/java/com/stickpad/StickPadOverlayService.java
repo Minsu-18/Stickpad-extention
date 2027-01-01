@@ -1317,18 +1317,22 @@ public class StickPadOverlayService extends Service {
         keysContainer.addView(bottom, rowParams());
     }
 
-    private String findKeyAtRaw(float rawX, float rawY) {
+        private String findKeyAtRaw(float rawX, float rawY) {
         int[] loc = new int[2];
         Rect r = new Rect();
+        int pad = dp(6); // slight tolerance so diagonal swipes don't miss keys
+        int x = Math.round(rawX);
+        int y = Math.round(rawY);
         for (TextView tv : qwertyKeyViews) {
             tv.getLocationOnScreen(loc);
-            r.set(loc[0], loc[1], loc[0] + tv.getWidth(), loc[1] + tv.getHeight());
-            if (r.contains(Math.round(rawX), Math.round(rawY))) {
+            r.set(loc[0] - pad, loc[1] - pad, loc[0] + tv.getWidth() + pad, loc[1] + tv.getHeight() + pad);
+            if (r.contains(x, y)) {
                 return tv.getText().toString().toLowerCase();
             }
         }
         return null;
     }
+
 
     private void handleSingleCharTap(String raw, String label) {
         StickPadIME ime = StickPadIME.getInstance();
@@ -1373,7 +1377,7 @@ public class StickPadOverlayService extends Service {
     }
 
     // Per-key touch listener so swipe/glide works cleanly without child interception
-    private TextView makeGlideableCharKey(String raw, float weight) {
+        private TextView makeGlideableCharKey(String raw, float weight) {
         final String label = (shiftState > 0 && raw.length() == 1) ? raw.toUpperCase() : raw;
         TextView tv = new TextView(this);
         tv.setText(label);
@@ -1411,7 +1415,7 @@ public class StickPadOverlayService extends Service {
                                 .start();
                         return true;
                     case MotionEvent.ACTION_MOVE:
-                        if (!isGliding && (Math.abs(e.getRawX() - downX) > dp(18) || Math.abs(e.getRawY() - downY) > dp(18))) {
+                        if (!isGliding && (Math.abs(e.getRawX() - downX) > dp(10) || Math.abs(e.getRawY() - downY) > dp(10))) {
                             isGliding = true;
                         }
                         if (isGliding) {
@@ -1434,10 +1438,13 @@ public class StickPadOverlayService extends Service {
                         pulseGradient();
 
                         if (isGliding && glideBuffer.length() >= 2) {
-                            String match = GlideEngine.matchGlidePath(StickPadOverlayService.this, glideBuffer.toString());
+                            String path = glideBuffer.toString();
+                            String match = GlideEngine.matchGlidePath(StickPadOverlayService.this, path);
                             StickPadIME ime = StickPadIME.getInstance();
                             if (match != null && ime != null) {
-                                String out = (shiftState > 0) ? match.substring(0, 1).toUpperCase() + match.substring(1) : match;
+                                String out = (shiftState > 0)
+                                        ? match.substring(0, 1).toUpperCase() + match.substring(1)
+                                        : match;
                                 ime.commitText(out + " ");
                                 WordPredictor.recordWord(StickPadOverlayService.this, match);
                                 currentWord = "";
@@ -1446,6 +1453,8 @@ public class StickPadOverlayService extends Service {
                                     shiftState = 0;
                                     renderKeys();
                                 }
+                            } else {
+                                Toast.makeText(StickPadOverlayService.this, "No match: " + path, Toast.LENGTH_SHORT).show();
                             }
                         } else {
                             handleSingleCharTap(raw, label);
@@ -1459,6 +1468,7 @@ public class StickPadOverlayService extends Service {
         });
         return tv;
     }
+
 
     // Grouped Symbol Toolbar: PAD + TRANS together, SHORT + CLIP together, DOCK removed
     private void renderToolbar() {
