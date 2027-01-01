@@ -15,12 +15,10 @@ public class ShortcutManager {
     public static class Shortcut {
         public String label;
         public String value;
-        public int uses;
 
-        public Shortcut(String label, String value, int uses) {
+        public Shortcut(String label, String value) {
             this.label = label;
             this.value = value;
-            this.uses = uses;
         }
     }
 
@@ -34,8 +32,7 @@ public class ShortcutManager {
                 JSONObject o = arr.getJSONObject(i);
                 list.add(new Shortcut(
                     o.optString("label", ""),
-                    o.optString("value", ""),
-                    o.optInt("uses", 0)
+                    o.optString("value", "")
                 ));
             }
         } catch (Exception ignored) {}
@@ -49,7 +46,6 @@ public class ShortcutManager {
                 JSONObject o = new JSONObject();
                 o.put("label", s.label);
                 o.put("value", s.value);
-                o.put("uses", s.uses);
                 arr.put(o);
             }
         } catch (Exception ignored) {}
@@ -61,7 +57,7 @@ public class ShortcutManager {
 
     public static void add(Context ctx, String label, String value) {
         List<Shortcut> list = loadAll(ctx);
-        list.add(new Shortcut(label.trim(), value, 0));
+        list.add(new Shortcut(label.trim(), value));
         saveAll(ctx, list);
     }
 
