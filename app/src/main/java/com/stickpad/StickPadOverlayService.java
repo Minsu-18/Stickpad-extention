@@ -53,6 +53,7 @@ public class StickPadOverlayService extends Service {
     private static final String KEY_W = "win_w";
     private static final String KEY_H = "win_h";
     private static final String KEY_SENS = "pad_sens";
+    private static final String KEY_SCROLL_SENS = "scroll_sens";
     private static final String KEY_CLIPS = "clip_history_json";
 
     private WindowManager windowManager;
@@ -77,7 +78,10 @@ public class StickPadOverlayService extends Service {
     private String calcResult = "";
     private boolean isListening = false;
     private float padSensitivity = 2.0f;
-     private boolean showSensBar = false;
+    private boolean showSensBar = false;
+    private float scrollSensitivity = 4.0f;
+    private boolean showScrollSensBar = false;
+
 
 
     private int shiftState = 0;
@@ -368,7 +372,10 @@ public class StickPadOverlayService extends Service {
                 .putInt(KEY_Y, params.y)
                 .putInt(KEY_W, params.width)
                 .putInt(KEY_H, params.height)
+                .putFloat(KEY_SCROLL_SENS, scrollSensitivity)
                 .putFloat(KEY_SENS, padSensitivity)
+                .putFloat(KEY_SENS, padSensitivity)
+
                 .apply();
     }
 
@@ -409,6 +416,8 @@ public class StickPadOverlayService extends Service {
             int savedX = sp.getInt(KEY_X, Math.max(0, (sw - savedW) / 2));
             int savedY = sp.getInt(KEY_Y, Math.max(0, sh - savedH - dp(24)));
             padSensitivity = sp.getFloat(KEY_SENS, 2.0f);
+            scrollSensitivity = sp.getFloat(KEY_SCROLL_SENS, 4.0f);
+
 
             params = new WindowManager.LayoutParams(
                     savedW, savedH, overlayType, flags, PixelFormat.TRANSLUCENT);
@@ -911,49 +920,88 @@ public class StickPadOverlayService extends Service {
         acc.showCursor();
 
                 // Toggle button for the sensitivity bar (top-left above trackpad)
-        LinearLayout topCtrl = new LinearLayout(this);
-        topCtrl.setOrientation(LinearLayout.HORIZONTAL);
-        topCtrl.setGravity(Gravity.CENTER_VERTICAL);
-        topCtrl.setPadding(dp(2), 0, dp(2), dp(2));
+             // Top toggle bar for Trackpad Sens + Scroll Sens
+     LinearLayout topCtrl = new LinearLayout(this);
+     topCtrl.setOrientation(LinearLayout.HORIZONTAL);
+     topCtrl.setGravity(Gravity.CENTER_VERTICAL);
+     topCtrl.setPadding(dp(2), 0, dp(2), dp(2));
 
-        TextView sensToggleBtn = makeActionKey(
-                showSensBar ? "✕ Sens " + String.format("%.1fx", padSensitivity)
-                            : "⚙ Sens " + String.format("%.1fx", padSensitivity),
-                0f,
-                v -> {
-                    showSensBar = !showSensBar;
-                    renderTrackpadView();
-                });
-        LinearLayout.LayoutParams stLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, dp(28));
-        sensToggleBtn.setPadding(dp(10), 0, dp(10), 0);
-        sensToggleBtn.setLayoutParams(stLp);
-        topCtrl.addView(sensToggleBtn);
-        keysContainer.addView(topCtrl);
+     TextView sensToggleBtn = makeActionKey(
+             showSensBar ? "✕ Pad " + String.format("%.1fx", padSensitivity)
+                         : "⚙ Pad " + String.format("%.1fx", padSensitivity),
+             0f,
+             v -> {
+                 showSensBar = !showSensBar;
+                 if (showSensBar) showScrollSensBar = false;
+                 renderTrackpadView();
+             });
+     LinearLayout.LayoutParams stLp = new LinearLayout.LayoutParams(
+             LinearLayout.LayoutParams.WRAP_CONTENT, dp(28));
+     stLp.setMargins(0, 0, dp(6), 0);
+     sensToggleBtn.setPadding(dp(10), 0, dp(10), 0);
+     sensToggleBtn.setLayoutParams(stLp);
+     topCtrl.addView(sensToggleBtn);
 
-        LinearLayout mainPad = new LinearLayout(this);
-        mainPad.setOrientation(LinearLayout.HORIZONTAL);
-        mainPad.setLayoutParams(new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+     TextView scrollSensToggleBtn = makeActionKey(
+             showScrollSensBar ? "✕ Scr " + String.format("%.1fx", scrollSensitivity)
+                               : "⇅ Scr " + String.format("%.1fx", scrollSensitivity),
+             0f,
+             v -> {
+                 showScrollSensBar = !showScrollSensBar;
+                 if (showScrollSensBar) showSensBar = false;
+                 renderTrackpadView();
+             });
+     LinearLayout.LayoutParams sstLp = new LinearLayout.LayoutParams(
+             LinearLayout.LayoutParams.WRAP_CONTENT, dp(28));
+     scrollSensToggleBtn.setPadding(dp(10), 0, dp(10), 0);
+     scrollSensToggleBtn.setLayoutParams(sstLp);
+     topCtrl.addView(scrollSensToggleBtn);
 
-        // ── LEFT: COLLAPSIBLE VERTICAL SENSITIVITY PILL (0.4x – 5.0x) ──
-        if (showSensBar) {
-            int curStep = Math.round((padSensitivity - 0.4f) * 10f);
-            View sensPill = makeVerticalPillSlider(
-                    "🖱",
-                    46, // 0.4x to 5.0x in 0.1x steps
-                    Math.max(0, Math.min(46, curStep)),
-                    val -> {
-                        padSensitivity = 0.4f + (val / 10f);
-                        sensToggleBtn.setText("✕ Sens " + String.format("%.1fx", padSensitivity));
-                        saveWindowState();
-                    }
-            );
-            LinearLayout.LayoutParams spLp = new LinearLayout.LayoutParams(
-                    dp(56), LinearLayout.LayoutParams.MATCH_PARENT);
-            spLp.setMargins(0, dp(2), dp(6), dp(2));
-            mainPad.addView(sensPill, spLp);
-        }
+     keysContainer.addView(topCtrl);
+
+     LinearLayout mainPad = new LinearLayout(this);
+     mainPad.setOrientation(LinearLayout.HORIZONTAL);
+     mainPad.setLayoutParams(new LinearLayout.LayoutParams(
+             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
+     // ── LEFT: COLLAPSIBLE VERTICAL TRACKPAD SENSITIVITY PILL (0.4x – 5.0x) ──
+     if (showSensBar) {
+         int curStep = Math.round((padSensitivity - 0.4f) * 10f);
+         View sensPill = makeVerticalPillSlider(
+                 "🖱",
+                 46, // 0.4x to 5.0x in 0.1x steps
+                 Math.max(0, Math.min(46, curStep)),
+                 val -> {
+                     padSensitivity = 0.4f + (val / 10f);
+                     sensToggleBtn.setText("✕ Pad " + String.format("%.1fx", padSensitivity));
+                     saveWindowState();
+                 }
+         );
+         LinearLayout.LayoutParams spLp = new LinearLayout.LayoutParams(
+                 dp(56), LinearLayout.LayoutParams.MATCH_PARENT);
+         spLp.setMargins(0, dp(2), dp(6), dp(2));
+         mainPad.addView(sensPill, spLp);
+     }
+
+     // ── LEFT: COLLAPSIBLE VERTICAL SCROLL SENSITIVITY PILL (1.0x – 10.0x) ──
+     if (showScrollSensBar) {
+         int curScrStep = Math.round((scrollSensitivity - 1.0f) * 10f);
+         View scrPill = makeVerticalPillSlider(
+                 "⇅",
+                 90, // 1.0x to 10.0x in 0.1x steps
+                 Math.max(0, Math.min(90, curScrStep)),
+                 val -> {
+                     scrollSensitivity = 1.0f + (val / 10f);
+                     scrollSensToggleBtn.setText("✕ Scr " + String.format("%.1fx", scrollSensitivity));
+                     saveWindowState();
+                 }
+         );
+         LinearLayout.LayoutParams scrLp = new LinearLayout.LayoutParams(
+                 dp(56), LinearLayout.LayoutParams.MATCH_PARENT);
+         scrLp.setMargins(0, dp(2), dp(6), dp(2));
+         mainPad.addView(scrPill, scrLp);
+     }
+
 
         LinearLayout padCol = new LinearLayout(this);
         padCol.setOrientation(LinearLayout.VERTICAL);
@@ -1704,7 +1752,11 @@ public class StickPadOverlayService extends Service {
                         case MotionEvent.ACTION_MOVE:
                             float dy = e.getRawY() - lastY;
                             if (Math.abs(dy) > dp(6)) {
-                            acc.performSwipeFromCursor(0, dy * 5.5f, 90);
+                         float scaledDy = dy * scrollSensitivity;
+                         float maxStep = dp(180);
+                         scaledDy = Math.max(-maxStep, Math.min(maxStep, scaledDy));
+                         acc.performSwipeFromCursor(0, scaledDy, 110);
+
 
                                 lastY = e.getRawY();
                             }
