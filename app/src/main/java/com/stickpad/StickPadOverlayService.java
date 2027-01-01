@@ -10,6 +10,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
@@ -34,6 +35,7 @@ import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
+import org.json.JSONArray;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -46,6 +48,7 @@ public class StickPadOverlayService extends Service {
     private static final String KEY_H = "win_h";
     private static final String KEY_DOCK = "dock_mode";
     private static final String KEY_SENS = "pad_sens";
+    private static final String KEY_CLIPS = "clip_history_json";
 
     private WindowManager windowManager;
     private WindowManager.LayoutParams params;
@@ -60,6 +63,7 @@ public class StickPadOverlayService extends Service {
     private boolean isTransparent = false;
     private boolean showShortcuts = false;
     private boolean showTrackpad = false;
+    private boolean showClipboard = false;
     private boolean isListening = false;
     private int dockMode = 0;
     private float padSensitivity = 2.0f;
@@ -73,13 +77,24 @@ public class StickPadOverlayService extends Service {
     private String currentWord = "";
     private LinearLayout suggestionBar;
     private final StringBuilder glideBuffer = new StringBuilder();
+    private final List<TextView> qwertyKeyViews = new ArrayList<>();
 
     // Shortcut Maker draft state
     private String draftLabel = "";
     private String draftValue = "";
-    private int activeDraftField = 1; // 0 = label, 1 = value
+    private int activeDraftField = 1;
     private boolean draftShift = false;
     private boolean draftSym = false;
+    private boolean draftCtrl = false;
+    private boolean draftAlt = false;
+
+    // Clipboard history
+    private ClipboardManager clipboardManager;
+    private final List<String> clipHistory = new ArrayList<>();
+    private final ClipboardManager.OnPrimaryClipChangedListener clipListener = () -> {
+        captureCurrentClip();
+        if (showClipboard) renderClipboardView();
+    };
 
     private SpeechRecognizer speechRecognizer;
 
@@ -116,6 +131,40 @@ public class StickPadOverlayService extends Service {
         return KeyEvent.KEYCODE_UNKNOWN;
     }
 
+    private void loadClipHistory() {
+        clipHistory.clear();
+        SharedPreferences sp = getSharedPreferences(PREFS_POS, Context.MODE_PRIVATE);
+        try {
+            JSONArray arr = new JSONArray(sp.getString(KEY_CLIPS, "[]"));
+            for (int i = 0; i < arr.length(); i++) {
+                String item = arr.optString(i, "");
+                if (!item.isEmpty()) clipHistory.add(item);
+            }
+        } catch (Exception ignored) {}
+        captureCurrentClip();
+    }
+
+    private void saveClipHistory() {
+        JSONArray arr = new JSONArray();
+        for (String s : clipHistory) arr.put(s);
+        getSharedPreferences(PREFS_POS, Context.MODE_PRIVATE)
+                .edit()
+                .putString(KEY_CLIPS, arr.toString())
+                .apply();
+    }
+
+    private void captureCurrentClip() {
+        if (clipboardManager == null || !clipboardManager.hasPrimaryClip()) return;
+        ClipData cd = clipboardManager.getPrimaryClip();
+        if (cd == null || cd.getItemCount() == 0 || cd.getItemAt(0).getText() == null) return;
+        String txt = cd.getItemAt(0).getText().toString();
+        if (txt.trim().isEmpty()) return;
+        clipHistory.remove(txt);
+        clipHistory.add(0, txt);
+        while (clipHistory.size() > 12) clipHistory.remove(clipHistory.size() - 1);
+        saveClipHistory();
+    }
+
     private void saveWindowState() {
         if (params == null) return;
         getSharedPreferences(PREFS_POS, Context.MODE_PRIVATE)
@@ -139,6 +188,11 @@ public class StickPadOverlayService extends Service {
         super.onCreate();
         try {
             windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
+            clipboardManager = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (clipboardManager != null) {
+                clipboardManager.addPrimaryClipChangedListener(clipListener);
+            }
+            loadClipHistory();
 
             int overlayType = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                     ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -181,6 +235,11 @@ public class StickPadOverlayService extends Service {
         super.onDestroy();
         saveWindowState();
         stopVoiceListening();
+        if (clipboardManager != null) {
+            try {
+                clipboardManager.removePrimaryClipChangedListener(clipListener);
+            } catch (Exception ignored) {}
+        }
         StickPadAccessibilityService acc = StickPadAccessibilityService.getInstance();
         if (acc != null) acc.hideCursor();
         handler.removeCallbacks(repeatBackspace);
@@ -206,14 +265,16 @@ public class StickPadOverlayService extends Service {
         root.setPadding(dp(6), dp(4), dp(6), dp(6));
         root.setAlpha(isTransparent ? 0.55f : 1.0f);
 
-        // Top Drag Handle Bar
         LinearLayout topBar = new LinearLayout(this);
         topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
         topBar.setPadding(dp(8), dp(4), dp(8), dp(4));
 
         TextView title = new TextView(this);
-        title.setText(isListening ? "● Listening..." : (showTrackpad ? "StickPad Trackpad" : "StickPad  •  Drag to move"));
+        String titleTxt = isListening ? "● Listening..." :
+                (showTrackpad ? "StickPad Trackpad" :
+                        (showClipboard ? "Clipboard History" : "StickPad  •  Drag to move"));
+        title.setText(titleTxt);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         title.setTextColor(isListening
                 ? Color.parseColor("#FFFF5555")
@@ -253,6 +314,8 @@ public class StickPadOverlayService extends Service {
 
         if (showTrackpad) {
             renderTrackpadView();
+        } else if (showClipboard) {
+            renderClipboardView();
         } else if (showShortcuts) {
             renderShortcutsView();
         } else {
@@ -261,7 +324,80 @@ public class StickPadOverlayService extends Service {
         renderToolbar();
     }
 
-    // PHASE 4: Refresh Suggestion Strip
+    // MULTI-ITEM CLIPBOARD HISTORY PANEL
+    private void renderClipboardView() {
+        keysContainer.removeAllViews();
+        captureCurrentClip();
+
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(dp(4), dp(2), dp(4), dp(6));
+
+        TextView lbl = new TextView(this);
+        lbl.setText("Tap item to paste  •  Hold to delete");
+        lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        lbl.setTextColor(isDark ? Color.parseColor("#BBFFFFFF") : Color.parseColor("#BB000000"));
+        header.addView(lbl, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView clearAll = makeActionKey("CLEAR ALL", 0f, v -> {
+            clipHistory.clear();
+            saveClipHistory();
+            renderClipboardView();
+        });
+        LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(28));
+        clearAll.setPadding(dp(8), 0, dp(8), 0);
+        clearAll.setLayoutParams(cLp);
+        header.addView(clearAll);
+        keysContainer.addView(header);
+
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+
+        if (clipHistory.isEmpty()) {
+            TextView empty = new TextView(this);
+            empty.setText("No copied items yet.");
+            empty.setGravity(Gravity.CENTER);
+            empty.setPadding(dp(12), dp(24), dp(12), dp(24));
+            empty.setTextColor(isDark ? Color.parseColor("#88FFFFFF") : Color.parseColor("#88000000"));
+            list.addView(empty);
+        } else {
+            for (int i = 0; i < clipHistory.size(); i++) {
+                final int idx = i;
+                final String item = clipHistory.get(i);
+                TextView row = new TextView(this);
+                row.setText(item.length() > 80 ? item.substring(0, 80) + "…" : item);
+                row.setMaxLines(2);
+                row.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+                row.setTextColor(isDark ? Color.WHITE : Color.parseColor("#111111"));
+                row.setPadding(dp(10), dp(8), dp(10), dp(8));
+                row.setBackground(roundBg(
+                        isDark ? Color.parseColor("#FF24242B") : Color.WHITE, 8,
+                        isDark ? Color.parseColor("#33FFFFFF") : Color.parseColor("#22000000"), 1));
+                LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                rLp.setMargins(0, dp(2), 0, dp(2));
+                row.setLayoutParams(rLp);
+                row.setOnClickListener(v -> {
+                    StickPadIME ime = StickPadIME.getInstance();
+                    if (ime != null) ime.commitText(item);
+                });
+                row.setOnLongClickListener(v -> {
+                    clipHistory.remove(idx);
+                    saveClipHistory();
+                    renderClipboardView();
+                    return true;
+                });
+                list.addView(row);
+            }
+        }
+        scroll.addView(list);
+        keysContainer.addView(scroll, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+    }
+
     private void refreshSuggestions() {
         if (suggestionBar == null) return;
         suggestionBar.removeAllViews();
@@ -294,7 +430,7 @@ public class StickPadOverlayService extends Service {
         }
     }
 
-    // PHASE 3: System-Wide Trackpad (75% Trackpad + 25% Swipe Area + Sensitivity Slider)
+    // Trackpad + Swipe Area + Arrow Bar ([▲][▼] on left, [◄] mid, [►] right)
     private void renderTrackpadView() {
         keysContainer.removeAllViews();
 
@@ -325,7 +461,6 @@ public class StickPadOverlayService extends Service {
 
         acc.showCursor();
 
-        // Sensitivity bar
         LinearLayout sensRow = new LinearLayout(this);
         sensRow.setOrientation(LinearLayout.HORIZONTAL);
         sensRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -338,7 +473,7 @@ public class StickPadOverlayService extends Service {
         sensRow.addView(sensLabel);
 
         SeekBar slider = new SeekBar(this);
-        slider.setMax(40); // 1.0x to 5.0x
+        slider.setMax(40);
         slider.setProgress(Math.round((padSensitivity - 1.0f) * 10f));
         slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
@@ -352,13 +487,11 @@ public class StickPadOverlayService extends Service {
         sensRow.addView(slider, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         keysContainer.addView(sensRow);
 
-        // Main area: Left buttons + Right 75% Trackpad / 25% Swipe Area
         LinearLayout mainPad = new LinearLayout(this);
         mainPad.setOrientation(LinearLayout.HORIZONTAL);
         mainPad.setLayoutParams(new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        // Left Click / Right Click / Exit column
         LinearLayout btnCol = new LinearLayout(this);
         btnCol.setOrientation(LinearLayout.VERTICAL);
         btnCol.setLayoutParams(new LinearLayout.LayoutParams(dp(74), LinearLayout.LayoutParams.MATCH_PARENT));
@@ -386,7 +519,6 @@ public class StickPadOverlayService extends Service {
         btnCol.addView(rightBtn);
         btnCol.addView(leftBtn);
 
-        // Right 75% Trackpad + 25% Swipe Area
         LinearLayout padCol = new LinearLayout(this);
         padCol.setOrientation(LinearLayout.VERTICAL);
         padCol.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
@@ -400,12 +532,11 @@ public class StickPadOverlayService extends Service {
                 isDark ? Color.parseColor("#FF202028") : Color.parseColor("#FFE8EAF4"), 10,
                 isDark ? Color.parseColor("#44FFFFFF") : Color.parseColor("#33000000"), 1));
         LinearLayout.LayoutParams tpLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 3f); // 75%
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 3f);
         tpLp.setMargins(0, dp(2), 0, dp(3));
         trackArea.setLayoutParams(tpLp);
         trackArea.setOnTouchListener(new View.OnTouchListener() {
-            float lastX, lastY;
-            float totalMove;
+            float lastX, lastY, totalMove;
             @Override
             public boolean onTouch(View v, MotionEvent e) {
                 switch (e.getAction()) {
@@ -431,7 +562,7 @@ public class StickPadOverlayService extends Service {
         });
 
         TextView swipeArea = new TextView(this);
-        swipeArea.setText("SWIPE / SCROLL AREA  (Swipe from cursor in any direction)");
+        swipeArea.setText("SWIPE / SCROLL AREA");
         swipeArea.setGravity(Gravity.CENTER);
         swipeArea.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
         swipeArea.setTextColor(isDark ? Color.parseColor("#BBFFFFFF") : Color.parseColor("#BB000000"));
@@ -439,7 +570,7 @@ public class StickPadOverlayService extends Service {
                 isDark ? Color.parseColor("#FF2B2B3A") : Color.parseColor("#FFD9DCEE"), 8,
                 isDark ? Color.parseColor("#554A6CF7") : Color.parseColor("#554A6CF7"), 1));
         LinearLayout.LayoutParams swLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f); // 25%
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
         swLp.setMargins(0, dp(2), 0, dp(2));
         swipeArea.setLayoutParams(swLp);
         swipeArea.setOnTouchListener(new View.OnTouchListener() {
@@ -468,9 +599,35 @@ public class StickPadOverlayService extends Service {
         mainPad.addView(btnCol);
         mainPad.addView(padCol);
         keysContainer.addView(mainPad);
+
+        // ARROW BAR below swipe area: [▲][▼] on left (narrower), [◄] mid (wider), [►] right (equal wider)
+        LinearLayout arrowBar = new LinearLayout(this);
+        arrowBar.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams abLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(36));
+        abLp.setMargins(0, dp(3), 0, 0);
+        arrowBar.setLayoutParams(abLp);
+
+        arrowBar.addView(makeActionKey("▲", 0.7f, v -> {
+            StickPadIME ime = StickPadIME.getInstance();
+            if (ime != null) ime.sendArrowKey(KeyEvent.KEYCODE_DPAD_UP);
+        }));
+        arrowBar.addView(makeActionKey("▼", 0.7f, v -> {
+            StickPadIME ime = StickPadIME.getInstance();
+            if (ime != null) ime.sendArrowKey(KeyEvent.KEYCODE_DPAD_DOWN);
+        }));
+        arrowBar.addView(makeActionKey("◄", 1.3f, v -> {
+            StickPadIME ime = StickPadIME.getInstance();
+            if (ime != null) ime.moveTextCursor(-1);
+        }));
+        arrowBar.addView(makeActionKey("►", 1.3f, v -> {
+            StickPadIME ime = StickPadIME.getInstance();
+            if (ime != null) ime.moveTextCursor(1);
+        }));
+        keysContainer.addView(arrowBar);
     }
 
-    // FIXED 2-Column Shortcut Maker with guaranteed visible mini keyboard + SYM/SHIFT
+    // 2-Column Shortcut Maker with CTRL, SHIFT, ALT, DEL controls
     private void renderShortcutsView() {
         keysContainer.removeAllViews();
 
@@ -479,17 +636,16 @@ public class StickPadOverlayService extends Service {
         twoCol.setLayoutParams(new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        // LEFT COLUMN: Draft fields + Mini Keyboard
         LinearLayout leftCol = new LinearLayout(this);
         leftCol.setOrientation(LinearLayout.VERTICAL);
         leftCol.setPadding(dp(2), dp(2), dp(4), dp(2));
         leftCol.setLayoutParams(new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.MATCH_PARENT, 1.45f));
+                0, LinearLayout.LayoutParams.MATCH_PARENT, 1.55f));
 
         LinearLayout fieldRow = new LinearLayout(this);
         fieldRow.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams frLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(32));
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(30));
         frLp.setMargins(0, 0, 0, dp(3));
         fieldRow.setLayoutParams(frLp);
 
@@ -511,7 +667,7 @@ public class StickPadOverlayService extends Service {
         fieldRow.addView(labelBox);
 
         TextView valueBox = new TextView(this);
-        valueBox.setText(draftValue.isEmpty() ? "Value..." : draftValue);
+        valueBox.setText(draftValue.isEmpty() ? "Value / Combo..." : draftValue);
         valueBox.setSingleLine(true);
         valueBox.setGravity(Gravity.CENTER_VERTICAL);
         valueBox.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
@@ -525,6 +681,43 @@ public class StickPadOverlayService extends Service {
         valueBox.setOnClickListener(v -> { activeDraftField = 1; renderShortcutsView(); });
         fieldRow.addView(valueBox);
         leftCol.addView(fieldRow);
+
+        // Modifier chips row: CTRL, SHIFT, ALT, DEL
+        LinearLayout modRow = new LinearLayout(this);
+        modRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams modLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(28));
+        modLp.setMargins(0, 0, 0, dp(2));
+        modRow.setLayoutParams(modLp);
+
+        TextView mCtrl = makeActionKey(draftCtrl ? "CTRL*" : "CTRL", 1f, v -> {
+            draftCtrl = !draftCtrl;
+            appendDraftText(draftCtrl ? "CTRL+" : "");
+            renderShortcutsView();
+        });
+        if (draftCtrl) mCtrl.setBackground(roundBg(Color.parseColor("#FF4A6CF7"), 6, Color.WHITE, 1));
+        modRow.addView(mCtrl);
+
+        TextView mShift = makeActionKey(draftShift ? "SHIFT*" : "SHIFT", 1f, v -> {
+            draftShift = !draftShift;
+            renderShortcutsView();
+        });
+        if (draftShift) mShift.setBackground(roundBg(Color.parseColor("#FF4A6CF7"), 6, Color.WHITE, 1));
+        modRow.addView(mShift);
+
+        TextView mAlt = makeActionKey(draftAlt ? "ALT*" : "ALT", 1f, v -> {
+            draftAlt = !draftAlt;
+            appendDraftText(draftAlt ? "ALT+" : "");
+            renderShortcutsView();
+        });
+        if (draftAlt) mAlt.setBackground(roundBg(Color.parseColor("#FF4A6CF7"), 6, Color.WHITE, 1));
+        modRow.addView(mAlt);
+
+        modRow.addView(makeActionKey("DEL", 0.9f, v -> {
+            appendDraftText("DEL");
+            renderShortcutsView();
+        }));
+        leftCol.addView(modRow);
 
         String[][] miniRows = draftSym ? new String[][]{
                 {"1","2","3","4","5","6","7","8","9","0"},
@@ -560,9 +753,10 @@ public class StickPadOverlayService extends Service {
                 mkLp.setMargins(dp(1), dp(1), dp(1), dp(1));
                 mk.setLayoutParams(mkLp);
                 mk.setOnClickListener(v -> {
-                    if (activeDraftField == 0) draftLabel += ch;
-                    else draftValue += ch;
+                    appendDraftText(ch);
                     if (draftShift) draftShift = false;
+                    draftCtrl = false;
+                    draftAlt = false;
                     renderShortcutsView();
                 });
                 mr.addView(mk);
@@ -574,7 +768,7 @@ public class StickPadOverlayService extends Service {
         LinearLayout miniActions = new LinearLayout(this);
         miniActions.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams maLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(32));
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(30));
         maLp.setMargins(0, dp(3), 0, 0);
         miniActions.setLayoutParams(maLp);
 
@@ -582,15 +776,8 @@ public class StickPadOverlayService extends Service {
             draftSym = !draftSym;
             renderShortcutsView();
         }));
-        TextView shBtn = makeActionKey(draftShift ? "⇧*" : "⇧", 0.6f, v -> {
-            draftShift = !draftShift;
-            renderShortcutsView();
-        });
-        if (draftShift) shBtn.setBackground(roundBg(Color.parseColor("#FF4A6CF7"), 6, Color.WHITE, 1));
-        miniActions.addView(shBtn);
         miniActions.addView(makeActionKey("SPC", 0.8f, v -> {
-            if (activeDraftField == 0) draftLabel += " ";
-            else draftValue += " ";
+            appendDraftText(" ");
             renderShortcutsView();
         }));
         miniActions.addView(makeActionKey("⌫", 0.6f, v -> {
@@ -601,14 +788,10 @@ public class StickPadOverlayService extends Service {
             renderShortcutsView();
         }));
         miniActions.addView(makeActionKey("CLIP", 0.7f, v -> {
-            ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-            if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0) {
-                CharSequence cs = cm.getPrimaryClip().getItemAt(0).getText();
-                if (cs != null && cs.length() > 0) {
-                    if (activeDraftField == 0) draftLabel += cs.toString();
-                    else draftValue += cs.toString();
-                    renderShortcutsView();
-                }
+            captureCurrentClip();
+            if (!clipHistory.isEmpty()) {
+                appendDraftText(clipHistory.get(0));
+                renderShortcutsView();
             }
         }));
         TextView saveBtn = makeActionKey("SAVE", 0.8f, v -> {
@@ -623,6 +806,9 @@ public class StickPadOverlayService extends Service {
             ShortcutManager.add(this, lbl, val);
             draftLabel = "";
             draftValue = "";
+            draftCtrl = false;
+            draftAlt = false;
+            draftShift = false;
             renderShortcutsView();
         });
         saveBtn.setBackground(roundBg(Color.parseColor("#FF4A6CF7"), 6, Color.WHITE, 1));
@@ -630,14 +816,12 @@ public class StickPadOverlayService extends Service {
         miniActions.addView(saveBtn);
         leftCol.addView(miniActions);
 
-        // Divider
         View div = new View(this);
         div.setBackgroundColor(isDark ? Color.parseColor("#33FFFFFF") : Color.parseColor("#33000000"));
         LinearLayout.LayoutParams dLp = new LinearLayout.LayoutParams(
                 dp(1), LinearLayout.LayoutParams.MATCH_PARENT);
         dLp.setMargins(dp(4), dp(2), dp(4), dp(2));
 
-        // RIGHT COLUMN: Saved Shortcuts
         LinearLayout rightCol = new LinearLayout(this);
         rightCol.setOrientation(LinearLayout.VERTICAL);
         rightCol.setPadding(dp(2), dp(2), dp(2), dp(2));
@@ -702,10 +886,15 @@ public class StickPadOverlayService extends Service {
         keysContainer.addView(twoCol);
     }
 
+    private void appendDraftText(String txt) {
+        if (activeDraftField == 0) draftLabel += txt;
+        else draftValue += txt;
+    }
+
     private void renderKeys() {
         keysContainer.removeAllViews();
+        qwertyKeyViews.clear();
 
-        // Phase 4: Suggestion Bar
         suggestionBar = new LinearLayout(this);
         suggestionBar.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams sugLp = new LinearLayout.LayoutParams(
@@ -715,11 +904,30 @@ public class StickPadOverlayService extends Service {
         refreshSuggestions();
 
         if (isQwerty) {
-            addKeyRow(new String[]{"1", "2", "3", "4", "5", "6", "7", "8", "9", "0"}, 1f);
-            addKeyRow(new String[]{"q", "w", "e", "r", "t", "y", "u", "i", "o", "p"}, 1f);
-            addKeyRow(new String[]{"a", "s", "d", "f", "g", "h", "j", "k", "l"}, 1f);
+            addKeyRow(new String[]{"1", "2", "3", "4", "5", "6", "7", "8", "9", "0"}, 1f, false);
 
-            LinearLayout row4 = newRow();
+            LinearLayout qwertyZone = new LinearLayout(this);
+            qwertyZone.setOrientation(LinearLayout.VERTICAL);
+            qwertyZone.setLayoutParams(new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, 0, 3f));
+
+            LinearLayout r1 = newRow();
+            for (String k : new String[]{"q", "w", "e", "r", "t", "y", "u", "i", "o", "p"}) {
+                TextView tv = makeCharKey(k, 1f);
+                qwertyKeyViews.add(tv);
+                r1.addView(tv);
+            }
+            qwertyZone.addView(r1, rowParams());
+
+            LinearLayout r2 = newRow();
+            for (String k : new String[]{"a", "s", "d", "f", "g", "h", "j", "k", "l"}) {
+                TextView tv = makeCharKey(k, 1f);
+                qwertyKeyViews.add(tv);
+                r2.addView(tv);
+            }
+            qwertyZone.addView(r2, rowParams());
+
+            LinearLayout r3 = newRow();
             TextView rowShift = makeActionKey(shiftState == 2 ? "CAPS" : (shiftState == 1 ? "⇧*" : "⇧"), 1.5f, v -> {
                 long now = System.currentTimeMillis();
                 if (now - lastShiftTap < 350) shiftState = (shiftState == 2) ? 0 : 2;
@@ -728,10 +936,12 @@ public class StickPadOverlayService extends Service {
                 renderKeys();
             });
             if (shiftState > 0) rowShift.setBackground(roundBg(Color.parseColor("#FF4A6CF7"), 8, Color.WHITE, 1));
-            row4.addView(rowShift);
+            r3.addView(rowShift);
 
             for (String k : new String[]{"z", "x", "c", "v", "b", "n", "m"}) {
-                row4.addView(makeCharKey(k, 1f));
+                TextView tv = makeCharKey(k, 1f);
+                qwertyKeyViews.add(tv);
+                r3.addView(tv);
             }
             TextView bksp = makeActionKey("⌫", 1.5f, null);
             bksp.setOnTouchListener((v, e) -> {
@@ -750,12 +960,15 @@ public class StickPadOverlayService extends Service {
                 }
                 return false;
             });
-            row4.addView(bksp);
-            keysContainer.addView(row4, rowParams());
+            r3.addView(bksp);
+            qwertyZone.addView(r3, rowParams());
+
+            attachGlideListener(qwertyZone);
+            keysContainer.addView(qwertyZone);
         } else {
-            addKeyRow(new String[]{".", ",", "?", "!", ":", ";", "'", "\"", "-", "_"}, 1f);
-            addKeyRow(new String[]{"(", ")", "[", "]", "{", "}", "/", "\\", "@", "#"}, 1f);
-            addKeyRow(new String[]{"+", "=", "*", "%", "&", "$", "^", "~", "|", "`"}, 1f);
+            addKeyRow(new String[]{".", ",", "?", "!", ":", ";", "'", "\"", "-", "_"}, 1f, false);
+            addKeyRow(new String[]{"(", ")", "[", "]", "{", "}", "/", "\\", "@", "#"}, 1f, false);
+            addKeyRow(new String[]{"+", "=", "*", "%", "&", "$", "^", "~", "|", "`"}, 1f, false);
             LinearLayout row4 = newRow();
             for (String k : new String[]{"<", ">", "₹", "…", "•", "°", "©"}) {
                 row4.addView(makeCharKey(k, 1f));
@@ -809,7 +1022,6 @@ public class StickPadOverlayService extends Service {
         if (altActive) altBtn.setBackground(roundBg(Color.parseColor("#FF4A6CF7"), 8, Color.WHITE, 1));
         bottom.addView(altBtn);
 
-        // Phase 4: Spacebar with Swipe Cursor Navigation
         TextView spaceBtn = makeActionKey("SPACE", 3.0f, null);
         spaceBtn.setOnTouchListener(new View.OnTouchListener() {
             float lastX;
@@ -863,21 +1075,90 @@ public class StickPadOverlayService extends Service {
         keysContainer.addView(bottom, rowParams());
     }
 
+    private String findKeyAtRaw(float rawX, float rawY) {
+        int[] loc = new int[2];
+        Rect r = new Rect();
+        for (TextView tv : qwertyKeyViews) {
+            tv.getLocationOnScreen(loc);
+            r.set(loc[0], loc[1], loc[0] + tv.getWidth(), loc[1] + tv.getHeight());
+            if (r.contains(Math.round(rawX), Math.round(rawY))) {
+                return tv.getText().toString().toLowerCase();
+            }
+        }
+        return null;
+    }
+
+    private void attachGlideListener(LinearLayout qwertyZone) {
+        qwertyZone.setOnTouchListener(new View.OnTouchListener() {
+            boolean isGliding = false;
+            float downX, downY;
+
+            @Override
+            public boolean onTouch(View v, MotionEvent e) {
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        downX = e.getRawX();
+                        downY = e.getRawY();
+                        glideBuffer.setLength(0);
+                        isGliding = false;
+                        String startKey = findKeyAtRaw(downX, downY);
+                        if (startKey != null) glideBuffer.append(startKey);
+                        return true;
+                    case MotionEvent.ACTION_MOVE:
+                        if (!isGliding && (Math.abs(e.getRawX() - downX) > dp(18) || Math.abs(e.getRawY() - downY) > dp(18))) {
+                            isGliding = true;
+                        }
+                        if (isGliding) {
+                            String k = findKeyAtRaw(e.getRawX(), e.getRawY());
+                            if (k != null && (glideBuffer.length() == 0 || glideBuffer.charAt(glideBuffer.length() - 1) != k.charAt(0))) {
+                                glideBuffer.append(k);
+                            }
+                        }
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        if (isGliding && glideBuffer.length() >= 2) {
+                            String match = GlideEngine.matchGlidePath(StickPadOverlayService.this, glideBuffer.toString());
+                            StickPadIME ime = StickPadIME.getInstance();
+                            if (match != null && ime != null) {
+                                String out = (shiftState > 0) ? match.substring(0, 1).toUpperCase() + match.substring(1) : match;
+                                ime.commitText(out + " ");
+                                WordPredictor.recordWord(StickPadOverlayService.this, match);
+                                currentWord = "";
+                                refreshSuggestions();
+                                if (shiftState == 1) {
+                                    shiftState = 0;
+                                    renderKeys();
+                                }
+                            }
+                        }
+                        glideBuffer.setLength(0);
+                        isGliding = false;
+                        return true;
+                }
+                return false;
+            }
+        });
+    }
+
     private void renderToolbar() {
         rightToolbar.removeAllViews();
         rightToolbar.addView(makeToolBtn(showTrackpad ? "KEYS" : "PAD", v -> {
             showTrackpad = !showTrackpad;
-            if (showTrackpad) showShortcuts = false;
-            else {
+            if (showTrackpad) {
+                showShortcuts = false;
+                showClipboard = false;
+            } else {
                 StickPadAccessibilityService acc = StickPadAccessibilityService.getInstance();
                 if (acc != null) acc.hideCursor();
             }
             buildUI();
         }));
-        rightToolbar.addView(makeToolBtn((showShortcuts || showTrackpad) ? "ABC" : (isQwerty ? "SYM" : "ABC"), v -> {
-            if (showShortcuts || showTrackpad) {
+        rightToolbar.addView(makeToolBtn((showShortcuts || showTrackpad || showClipboard) ? "ABC" : (isQwerty ? "SYM" : "ABC"), v -> {
+            if (showShortcuts || showTrackpad || showClipboard) {
                 showShortcuts = false;
                 showTrackpad = false;
+                showClipboard = false;
                 StickPadAccessibilityService acc = StickPadAccessibilityService.getInstance();
                 if (acc != null) acc.hideCursor();
             } else {
@@ -889,6 +1170,7 @@ public class StickPadOverlayService extends Service {
             showShortcuts = !showShortcuts;
             if (showShortcuts) {
                 showTrackpad = false;
+                showClipboard = false;
                 StickPadAccessibilityService acc = StickPadAccessibilityService.getInstance();
                 if (acc != null) acc.hideCursor();
             }
@@ -898,7 +1180,16 @@ public class StickPadOverlayService extends Service {
             if (isListening) stopVoiceListening();
             else startVoiceListening();
         }));
-        rightToolbar.addView(makeToolBtn("CLIP", v -> pasteClipboard()));
+        rightToolbar.addView(makeToolBtn(showClipboard ? "KEYS" : "CLIP", v -> {
+            showClipboard = !showClipboard;
+            if (showClipboard) {
+                showTrackpad = false;
+                showShortcuts = false;
+                StickPadAccessibilityService acc = StickPadAccessibilityService.getInstance();
+                if (acc != null) acc.hideCursor();
+            }
+            buildUI();
+        }));
         rightToolbar.addView(makeToolBtn("DOCK", v -> cycleDockMode()));
         rightToolbar.addView(makeToolBtn(isTransparent ? "SOLID" : "TRANS", v -> {
             isTransparent = !isTransparent;
@@ -935,19 +1226,6 @@ public class StickPadOverlayService extends Service {
         }));
     }
 
-    private void pasteClipboard() {
-        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-        if (cm != null && cm.hasPrimaryClip()) {
-            ClipData cd = cm.getPrimaryClip();
-            if (cd != null && cd.getItemCount() > 0 && cd.getItemAt(0).getText() != null) {
-                StickPadIME ime = StickPadIME.getInstance();
-                if (ime != null) ime.commitText(cd.getItemAt(0).getText().toString());
-                return;
-            }
-        }
-        Toast.makeText(this, "Clipboard is empty", Toast.LENGTH_SHORT).show();
-    }
-
     private void cycleDockMode() {
         DisplayMetrics realMetrics = new DisplayMetrics();
         windowManager.getDefaultDisplay().getRealMetrics(realMetrics);
@@ -956,19 +1234,19 @@ public class StickPadOverlayService extends Service {
         dockMode = (dockMode + 1) % 3;
 
         switch (dockMode) {
-            case 0: // Bottom Left
+            case 0:
                 params.width = Math.min(dp(440), sw / 2);
                 params.height = dp(310);
                 params.x = 0;
                 params.y = Math.max(0, sh - params.height - dp(16));
                 break;
-            case 1: // Bottom Right
+            case 1:
                 params.width = Math.min(dp(440), sw / 2);
                 params.height = dp(310);
                 params.x = Math.max(0, sw - params.width);
                 params.y = Math.max(0, sh - params.height - dp(16));
                 break;
-            case 2: // Bottom Whole
+            case 2:
                 params.width = sw;
                 params.height = dp(310);
                 params.x = 0;
@@ -984,11 +1262,11 @@ public class StickPadOverlayService extends Service {
     private void startVoiceListening() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
                 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            Toast.makeText(this, "Enable Microphone permission for StickPad in App Settings", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Enable Microphone in StickPad Setup", Toast.LENGTH_LONG).show();
             return;
         }
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            Toast.makeText(this, "Speech service unavailable on this device", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Speech service unavailable", Toast.LENGTH_LONG).show();
             return;
         }
         isListening = true;
@@ -1008,7 +1286,7 @@ public class StickPadOverlayService extends Service {
                 @Override
                 public void onError(int error) {
                     if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
-                        Toast.makeText(StickPadOverlayService.this, "Mic permission denied — enable in App Settings", Toast.LENGTH_LONG).show();
+                        Toast.makeText(StickPadOverlayService.this, "Mic permission denied", Toast.LENGTH_LONG).show();
                         stopVoiceListening();
                         return;
                     }
@@ -1075,10 +1353,12 @@ public class StickPadOverlayService extends Service {
         return lp;
     }
 
-    private void addKeyRow(String[] keys, float weight) {
+    private void addKeyRow(String[] keys, float weight, boolean trackForGlide) {
         LinearLayout row = newRow();
         for (String k : keys) {
-            row.addView(makeCharKey(k, weight));
+            TextView tv = makeCharKey(k, weight);
+            if (trackForGlide) qwertyKeyViews.add(tv);
+            row.addView(tv);
         }
         keysContainer.addView(row, rowParams());
     }
@@ -1177,7 +1457,6 @@ public class StickPadOverlayService extends Service {
         view.setOnTouchListener(new View.OnTouchListener() {
             int initX, initY;
             float touchX, touchY;
-
             @Override
             public boolean onTouch(View v, MotionEvent e) {
                 if (isLocked) return false;
@@ -1209,7 +1488,6 @@ public class StickPadOverlayService extends Service {
         view.setOnTouchListener(new View.OnTouchListener() {
             int initW, initH;
             float touchX, touchY;
-
             @Override
             public boolean onTouch(View v, MotionEvent e) {
                 if (isLocked) return false;
