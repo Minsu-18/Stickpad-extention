@@ -2038,6 +2038,7 @@ public class StickPadOverlayService extends Service {
         };
         pill.post(updateVisual);
 
+                final long[] lastAudioUpdate = {0};
         pill.setOnTouchListener((v, e) -> {
             int action = e.getActionMasked();
             if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) {
@@ -2048,13 +2049,21 @@ public class StickPadOverlayService extends Service {
                     if (val != lastVal[0]) {
                         lastVal[0] = val;
                         updateVisual.run();
-                        if (listener != null) listener.onChanged(val);
+                        long now = System.currentTimeMillis();
+                        if (listener != null && (action == MotionEvent.ACTION_DOWN || now - lastAudioUpdate[0] > 90)) {
+                            lastAudioUpdate[0] = now;
+                            listener.onChanged(val);
+                        }
                     }
                 }
+                return true;
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                if (listener != null) listener.onChanged(lastVal[0]);
                 return true;
             }
             return false;
         });
+
 
         LinearLayout.LayoutParams pillLp = new LinearLayout.LayoutParams(
                 dp(68), 0, 1f);
