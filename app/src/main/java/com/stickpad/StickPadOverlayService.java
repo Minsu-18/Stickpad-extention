@@ -1,9 +1,8 @@
 package com.stickpad;
 
+import android.Manifest;
 import android.animation.ArgbEvaluator;
 import android.animation.ValueAnimator;
-import android.view.animation.AccelerateDecelerateInterpolator;
-import android.Manifest;
 import android.app.Service;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -32,6 +31,7 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -41,6 +41,8 @@ import android.widget.Toast;
 import org.json.JSONArray;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class StickPadOverlayService extends Service {
 
@@ -73,6 +75,7 @@ public class StickPadOverlayService extends Service {
     private boolean ctrlActive = false;
     private boolean altActive = false;
     private long lastShiftTap = 0;
+    private long lastSpaceTap = 0;
 
     // Phase 4: Predictor & Glide state
     private String currentWord = "";
@@ -121,7 +124,7 @@ public class StickPadOverlayService extends Service {
         }
     };
 
-        private final Runnable micSilenceTimeout = new Runnable() {
+    private final Runnable micSilenceTimeout = new Runnable() {
         @Override
         public void run() {
             if (isListening) {
@@ -137,7 +140,6 @@ public class StickPadOverlayService extends Service {
             handler.postDelayed(micSilenceTimeout, 7000);
         }
     }
-
 
     private int dp(float v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
@@ -216,7 +218,6 @@ public class StickPadOverlayService extends Service {
         });
     }
 
-    
     private int toKeyCode(String s) {
         if (s == null || s.isEmpty()) return KeyEvent.KEYCODE_UNKNOWN;
         String up = s.trim().toUpperCase();
@@ -234,8 +235,37 @@ public class StickPadOverlayService extends Service {
         return KeyEvent.KEYCODE_UNKNOWN;
     }
 
+    private String getNextListPrefix(String textBefore) {
+        if (textBefore == null || textBefore.isEmpty()) return null;
+        String[] lines = textBefore.split("\n", -1);
+        int len = lines.length;
+        if (len == 0) return null;
+
+        Pattern pat = Pattern.compile("^(\\s*)(\\d+)([.)\\-:]?\\s+)");
+        Matcher mCurr = pat.matcher(lines[len - 1]);
+        if (!mCurr.find()) return null;
+
+        String indent = mCurr.group(1);
+        int currNum = Integer.parseInt(mCurr.group(2));
+        String delim = mCurr.group(3);
+        int step = 1; // default increment
+
+        if (len >= 2) {
+            Matcher mPrev = pat.matcher(lines[len - 2]);
+            if (mPrev.find()) {
+                int prevNum = Integer.parseInt(mPrev.group(2));
+                int diff = currNum - prevNum;
+                if (diff != 0) step = diff; // +1 for 1->2, -1 for 70->69
+            }
+        }
+
+        int nextNum = currNum + step;
+        if (nextNum < 0) return null;
+        return indent + nextNum + delim;
+    }
+
     /**
-     * Executes a shortcut string as a real key combo (e.g. "CTRL+a", "CTRL+SHIFT+t", "DEL")
+     * Executes a shortcut string as a real key combo (e.g. "CTRL+a", "CTRL+v", "CTRL+SHIFT+t", "DEL")
      * if it contains modifier/special key tokens; otherwise commits it as plain text.
      */
     private void executeShortcut(String rawValue) {
@@ -278,10 +308,16 @@ public class StickPadOverlayService extends Service {
 
         int kc = toKeyCode(keyPart);
         if (kc != KeyEvent.KEYCODE_UNKNOWN) {
-            ime.sendKeyWithMeta(kc, meta);
-        } else {
-            ime.commitText(rawValue);
+            // Use native context menu actions for CTRL+A/C/X/V so no stray letter is typed
+            if (meta == KeyEvent.META_CTRL_ON && (
+                    kc == KeyEvent.KEYCODE_A || kc == KeyEvent.KEYCODE_C
+                    || kc == KeyEvent.KEYCODE_X || kc == KeyEvent.KEYCODE_V)) {
+                ime.performCtrlAction(kc);
+            } else {
+                ime.sendKeyWithMeta(kc, meta);
+            }
         }
+        // Do NOT fall back to commitText(rawValue) for combo shortcuts
     }
 
     private void loadClipHistory() {
@@ -406,16 +442,13 @@ public class StickPadOverlayService extends Service {
     }
 
     private void buildUI() {
-        int bgColor = isDark ? Color.parseColor("#E6141418") : Color.parseColor("#E6F2F3F7");
-        int borderColor = isDark ? Color.parseColor("#44FFFFFF") : Color.parseColor("#33000000");
-
         if (root == null) {
             root = new LinearLayout(this);
             root.setOrientation(LinearLayout.VERTICAL);
         } else {
             root.removeAllViews();
         }
-                applyAppleGradientBg(root);
+        applyAppleGradientBg(root);
         root.setPadding(dp(8), dp(6), dp(8), dp(8));
         root.setAlpha(isTransparent ? 0.58f : 1.0f);
 
@@ -454,7 +487,7 @@ public class StickPadOverlayService extends Service {
         body.addView(keysContainer, new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
 
-                ScrollView toolScroll = new ScrollView(this);
+        ScrollView toolScroll = new ScrollView(this);
         toolScroll.setVerticalScrollBarEnabled(false);
         toolScroll.setPadding(dp(4), dp(4), dp(4), dp(4));
         toolScroll.setBackground(roundBg(
@@ -471,7 +504,6 @@ public class StickPadOverlayService extends Service {
                 dp(62), LinearLayout.LayoutParams.MATCH_PARENT);
         toolLp.setMargins(dp(6), 0, 0, 0);
         body.addView(toolScroll, toolLp);
-
 
         root.addView(body, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -562,7 +594,7 @@ public class StickPadOverlayService extends Service {
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
     }
 
-        private void refreshSuggestions() {
+    private void refreshSuggestions() {
         if (suggestionBar == null) return;
         suggestionBar.removeAllViews();
 
@@ -617,7 +649,6 @@ public class StickPadOverlayService extends Service {
             suggestionBar.addView(addWordBtn);
         }
     }
-
 
     // Trackpad + Swipe Area + Arrow Bar ([▲][▼] left, [◄] mid, [►] right)
     private void renderTrackpadView() {
@@ -1236,7 +1267,13 @@ public class StickPadOverlayService extends Service {
                                 currentWord = "";
                                 refreshSuggestions();
                             }
-                            ime.commitText(" ");
+                            long now = System.currentTimeMillis();
+                            if (now - lastSpaceTap < 400 && ime.replaceLastSpaceWithPeriod()) {
+                                lastSpaceTap = 0;
+                            } else {
+                                ime.commitText(" ");
+                                lastSpaceTap = now;
+                            }
                         }
                         return true;
                 }
@@ -1268,7 +1305,14 @@ public class StickPadOverlayService extends Service {
                 refreshSuggestions();
             }
             StickPadIME ime = StickPadIME.getInstance();
-            if (ime != null) ime.sendEnter();
+            if (ime != null) {
+                String nextPrefix = getNextListPrefix(ime.getTextBefore(200));
+                if (nextPrefix != null) {
+                    ime.commitText("\n" + nextPrefix);
+                } else {
+                    ime.sendEnter();
+                }
+            }
         }));
         keysContainer.addView(bottom, rowParams());
     }
@@ -1298,9 +1342,13 @@ public class StickPadOverlayService extends Service {
 
             int kc = toKeyCode(raw);
             if (kc != KeyEvent.KEYCODE_UNKNOWN) {
-                ime.sendKeyWithMeta(kc, meta);
-            } else {
-                ime.commitText(label);
+                if (meta == KeyEvent.META_CTRL_ON && (
+                        kc == KeyEvent.KEYCODE_A || kc == KeyEvent.KEYCODE_C
+                        || kc == KeyEvent.KEYCODE_X || kc == KeyEvent.KEYCODE_V)) {
+                    ime.performCtrlAction(kc);
+                } else {
+                    ime.sendKeyWithMeta(kc, meta);
+                }
             }
             ctrlActive = false;
             altActive = false;
@@ -1325,7 +1373,7 @@ public class StickPadOverlayService extends Service {
     }
 
     // Per-key touch listener so swipe/glide works cleanly without child interception
-        private TextView makeGlideableCharKey(String raw, float weight) {
+    private TextView makeGlideableCharKey(String raw, float weight) {
         final String label = (shiftState > 0 && raw.length() == 1) ? raw.toUpperCase() : raw;
         TextView tv = new TextView(this);
         tv.setText(label);
@@ -1412,12 +1460,11 @@ public class StickPadOverlayService extends Service {
         return tv;
     }
 
-
-    // Grouped Toolbar: PAD + TRANS together, SHORT + CLIP together, DOCK removed
+    // Grouped Symbol Toolbar: PAD + TRANS together, SHORT + CLIP together, DOCK removed
     private void renderToolbar() {
         rightToolbar.removeAllViews();
 
-        rightToolbar.addView(makeToolBtn(showTrackpad ? "KEYS" : "PAD", v -> {
+        rightToolbar.addView(makeToolBtn(showTrackpad ? "⌨" : "🖱", v -> {
             showTrackpad = !showTrackpad;
             if (showTrackpad) {
                 showShortcuts = false;
@@ -1428,13 +1475,13 @@ public class StickPadOverlayService extends Service {
             }
             buildUI();
         }));
-        rightToolbar.addView(makeToolBtn(isTransparent ? "SOLID" : "TRANS", v -> {
+        rightToolbar.addView(makeToolBtn(isTransparent ? "●" : "◐", v -> {
             isTransparent = !isTransparent;
-            root.setAlpha(isTransparent ? 0.55f : 1.0f);
+            root.setAlpha(isTransparent ? 0.58f : 1.0f);
             renderToolbar();
         }));
 
-        rightToolbar.addView(makeToolBtn(showShortcuts ? "BACK" : "SHORT", v -> {
+        rightToolbar.addView(makeToolBtn(showShortcuts ? "↩" : "⌘", v -> {
             showShortcuts = !showShortcuts;
             if (showShortcuts) {
                 showTrackpad = false;
@@ -1444,7 +1491,7 @@ public class StickPadOverlayService extends Service {
             }
             buildUI();
         }));
-        rightToolbar.addView(makeToolBtn(showClipboard ? "KEYS" : "CLIP", v -> {
+        rightToolbar.addView(makeToolBtn(showClipboard ? "⌨" : "📋", v -> {
             showClipboard = !showClipboard;
             if (showClipboard) {
                 showTrackpad = false;
@@ -1455,7 +1502,7 @@ public class StickPadOverlayService extends Service {
             buildUI();
         }));
 
-        rightToolbar.addView(makeToolBtn((showShortcuts || showTrackpad || showClipboard) ? "ABC" : (isQwerty ? "SYM" : "ABC"), v -> {
+        rightToolbar.addView(makeToolBtn((showShortcuts || showTrackpad || showClipboard) ? "ABC" : (isQwerty ? "#+=" : "ABC"), v -> {
             if (showShortcuts || showTrackpad || showClipboard) {
                 showShortcuts = false;
                 showTrackpad = false;
@@ -1467,31 +1514,31 @@ public class StickPadOverlayService extends Service {
             }
             buildUI();
         }));
-        rightToolbar.addView(makeToolBtn(isListening ? "STOP" : "MIC", v -> {
+        rightToolbar.addView(makeToolBtn(isListening ? "⏹" : "🎤", v -> {
             if (isListening) stopVoiceListening();
             else startVoiceListening();
         }));
-        rightToolbar.addView(makeToolBtn("UNDO", v -> {
+        rightToolbar.addView(makeToolBtn("↶", v -> {
             StickPadIME ime = StickPadIME.getInstance();
             if (ime != null) ime.sendCtrlKey(KeyEvent.KEYCODE_Z);
         }));
-        rightToolbar.addView(makeToolBtn("REDO", v -> {
+        rightToolbar.addView(makeToolBtn("↷", v -> {
             StickPadIME ime = StickPadIME.getInstance();
             if (ime != null) ime.sendCtrlKey(KeyEvent.KEYCODE_Y);
         }));
-        rightToolbar.addView(makeToolBtn(isDark ? "LIGHT" : "DARK", v -> {
+        rightToolbar.addView(makeToolBtn(isDark ? "☀" : "☾", v -> {
             isDark = !isDark;
             buildUI();
         }));
-        rightToolbar.addView(makeToolBtn(isLocked ? "LOCKD" : "LOCK", v -> {
+        rightToolbar.addView(makeToolBtn(isLocked ? "🔒" : "🔓", v -> {
             isLocked = !isLocked;
             renderToolbar();
         }));
-        rightToolbar.addView(makeToolBtn("KB", v -> {
+        rightToolbar.addView(makeToolBtn("⌨", v -> {
             InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
             if (imm != null) imm.showInputMethodPicker();
         }));
-        rightToolbar.addView(makeToolBtn("HIDE", v -> {
+        rightToolbar.addView(makeToolBtn("⌄", v -> {
             saveWindowState();
             StickPadAccessibilityService acc = StickPadAccessibilityService.getInstance();
             if (acc != null) acc.hideCursor();
@@ -1519,7 +1566,7 @@ public class StickPadOverlayService extends Service {
             speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
             speechRecognizer.setRecognitionListener(new RecognitionListener() {
                 @Override public void onReadyForSpeech(Bundle params) {}
-                @Override public void onBeginningOfSpeech(){ resetMicSilenceTimer();}
+                @Override public void onBeginningOfSpeech() { resetMicSilenceTimer(); }
                 @Override public void onRmsChanged(float rmsdB) {}
                 @Override public void onBufferReceived(byte[] buffer) {}
                 @Override public void onEndOfSpeech() {}
@@ -1608,7 +1655,7 @@ public class StickPadOverlayService extends Service {
         keysContainer.addView(row, rowParams());
     }
 
-        private TextView makeCharKey(String raw, float weight) {
+    private TextView makeCharKey(String raw, float weight) {
         final String label = (shiftState > 0 && raw.length() == 1) ? raw.toUpperCase() : raw;
         TextView tv = new TextView(this);
         tv.setText(label);
@@ -1630,8 +1677,7 @@ public class StickPadOverlayService extends Service {
         return tv;
     }
 
-
-        private TextView makeActionKey(String label, float weight, View.OnClickListener listener) {
+    private TextView makeActionKey(String label, float weight, View.OnClickListener listener) {
         TextView tv = new TextView(this);
         tv.setText(label);
         tv.setGravity(Gravity.CENTER);
@@ -1655,12 +1701,11 @@ public class StickPadOverlayService extends Service {
         return tv;
     }
 
-
-        private TextView makeToolBtn(String label, View.OnClickListener listener) {
+    private TextView makeToolBtn(String label, View.OnClickListener listener) {
         TextView tv = new TextView(this);
         tv.setText(label);
         tv.setGravity(Gravity.CENTER);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         tv.setTypeface(Typeface.DEFAULT_BOLD);
         tv.setTextColor(isDark ? Color.parseColor("#FFF2F2F7") : Color.parseColor("#FF1C1C1E"));
         tv.setBackground(roundBg(
@@ -1677,7 +1722,6 @@ public class StickPadOverlayService extends Service {
         });
         return tv;
     }
-
 
     private void attachDragListener(View view) {
         view.setOnTouchListener(new View.OnTouchListener() {
