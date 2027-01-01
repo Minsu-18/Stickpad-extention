@@ -924,33 +924,6 @@ public class StickPadOverlayService extends Service {
         mainPad.setLayoutParams(new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        LinearLayout btnCol = new LinearLayout(this);
-        btnCol.setOrientation(LinearLayout.VERTICAL);
-        btnCol.setLayoutParams(new LinearLayout.LayoutParams(dp(74), LinearLayout.LayoutParams.MATCH_PARENT));
-        btnCol.setPadding(0, 0, dp(4), 0);
-
-        TextView exitBtn = makeActionKey("EXIT", 0.7f, v -> {
-            showTrackpad = false;
-            acc.hideCursor();
-            buildUI();
-        });
-        TextView rightBtn = makeActionKey("RIGHT", 1.2f, v -> acc.performLongPress());
-        TextView leftBtn = makeActionKey("LEFT", 1.2f, v -> acc.performTap());
-
-        LinearLayout.LayoutParams b1 = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 0.7f);
-        b1.setMargins(0, dp(2), 0, dp(2));
-        exitBtn.setLayoutParams(b1);
-        LinearLayout.LayoutParams b2 = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1.3f);
-        b2.setMargins(0, dp(2), 0, dp(2));
-        rightBtn.setLayoutParams(b2);
-        LinearLayout.LayoutParams b3 = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1.2f);
-        b3.setMargins(0, dp(2), 0, dp(2));
-        leftBtn.setLayoutParams(b3);
-
-        btnCol.addView(exitBtn);
-        btnCol.addView(rightBtn);
-        btnCol.addView(leftBtn);
-
         LinearLayout padCol = new LinearLayout(this);
         padCol.setOrientation(LinearLayout.VERTICAL);
         padCol.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
@@ -1028,7 +1001,6 @@ public class StickPadOverlayService extends Service {
 
         padCol.addView(trackArea);
         padCol.addView(swipeArea);
-        mainPad.addView(btnCol);
         mainPad.addView(padCol);
         keysContainer.addView(mainPad);
 
@@ -1567,6 +1539,39 @@ public class StickPadOverlayService extends Service {
     private void renderToolbar() {
         rightToolbar.removeAllViews();
 
+        if (showTrackpad) {
+            StickPadAccessibilityService acc = StickPadAccessibilityService.getInstance();
+
+            TextView exitBtn = makeToolBtn("EXIT", v -> {
+                showTrackpad = false;
+                if (acc != null) acc.hideCursor();
+                buildUI();
+            });
+            exitBtn.setLayoutParams(new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(42)));
+
+            TextView rightBtn = makeToolBtn("RIGHT", v -> {
+                if (acc != null) acc.performLongPress();
+            });
+            LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(72));
+            rLp.setMargins(0, dp(4), 0, dp(4));
+            rightBtn.setLayoutParams(rLp);
+
+            TextView leftBtn = makeToolBtn("LEFT", v -> {
+                if (acc != null) acc.performTap();
+            });
+            LinearLayout.LayoutParams lLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(72));
+            lLp.setMargins(0, dp(2), 0, dp(2));
+            leftBtn.setLayoutParams(lLp);
+
+            rightToolbar.addView(exitBtn);
+            rightToolbar.addView(rightBtn);
+            rightToolbar.addView(leftBtn);
+            return;
+        }
+
         rightToolbar.addView(makeToolBtn(showTrackpad ? "⌨" : "🖱", v -> {
             showTrackpad = !showTrackpad;
             if (showTrackpad) {
@@ -1682,7 +1687,6 @@ public class StickPadOverlayService extends Service {
     }
 
     private void renderSysControlsView() {
-        private void renderSysControlsView() {
         keysContainer.removeAllViews();
 
         LinearLayout row = new LinearLayout(this);
@@ -1772,7 +1776,6 @@ public class StickPadOverlayService extends Service {
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
 
-        // Percentage readout above the pill
         TextView pct = new TextView(this);
         pct.setText(Math.round((initial * 100f) / Math.max(1, max)) + "%");
         pct.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
@@ -1781,7 +1784,6 @@ public class StickPadOverlayService extends Service {
         pct.setPadding(0, 0, 0, dp(4));
         col.addView(pct);
 
-        // Pill capsule container (FrameLayout clips the fill bar to rounded corners)
         final android.widget.FrameLayout pill = new android.widget.FrameLayout(this);
         pill.setBackground(roundBg(
                 isDark ? Color.parseColor("#663A3A3C") : Color.parseColor("#441C1C1E"),
@@ -1790,7 +1792,6 @@ public class StickPadOverlayService extends Service {
                 1));
         pill.setClipToOutline(true);
 
-        // White rising fill view anchored to bottom
         final View fill = new View(this);
         fill.setBackground(roundBg(
                 isDark ? Color.parseColor("#FFF2F2F7") : Color.WHITE,
@@ -1804,7 +1805,6 @@ public class StickPadOverlayService extends Service {
         fill.setLayoutParams(fillLp);
         pill.addView(fill);
 
-        // Icon centered near the bottom (like Control Center)
         final TextView iconView = new TextView(this);
         iconView.setText(icon);
         iconView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
@@ -1817,7 +1817,6 @@ public class StickPadOverlayService extends Service {
         iconView.setLayoutParams(icLp);
         pill.addView(iconView);
 
-        // Set initial fill height after layout measurement
         final int[] lastVal = {initial};
         final Runnable updateVisual = () -> {
             int h = pill.getHeight();
@@ -1826,7 +1825,6 @@ public class StickPadOverlayService extends Service {
             fillLp.height = Math.round(h * frac);
             fill.setLayoutParams(fillLp);
             pct.setText(Math.round(frac * 100f) + "%");
-            // Flip icon contrast when fill covers the bottom icon area
             iconView.setTextColor(frac > 0.22f ? Color.parseColor("#FF1C1C1E") : Color.WHITE);
         };
         pill.post(updateVisual);
@@ -1854,7 +1852,6 @@ public class StickPadOverlayService extends Service {
         col.addView(pill, pillLp);
         return col;
     }
-
 
     private void startVoiceListening() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
