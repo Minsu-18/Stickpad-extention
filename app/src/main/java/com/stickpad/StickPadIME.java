@@ -85,12 +85,28 @@ public class StickPadIME extends InputMethodService {
 
     public void sendBackspace() {
         InputConnection ic = getCurrentInputConnection();
-        if (ic != null) ic.deleteSurroundingText(1, 0);
+        if (ic == null) return;
+        CharSequence selected = ic.getSelectedText(0);
+        if (selected != null && selected.length() > 0) {
+            ic.commitText("", 1);
+            return;
+        }
+        long now = System.currentTimeMillis();
+        ic.sendKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL, 0));
+        ic.sendKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DEL, 0));
     }
 
     public void sendDelete() {
         InputConnection ic = getCurrentInputConnection();
-        if (ic != null) ic.deleteSurroundingText(0, 1);
+        if (ic == null) return;
+        CharSequence selected = ic.getSelectedText(0);
+        if (selected != null && selected.length() > 0) {
+            ic.commitText("", 1);
+            return;
+        }
+        long now = System.currentTimeMillis();
+        ic.sendKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_FORWARD_DEL, 0));
+        ic.sendKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_FORWARD_DEL, 0));
     }
 
     public void sendEnter() {
@@ -109,13 +125,13 @@ public class StickPadIME extends InputMethodService {
             ic.sendKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, keyCode, 0, KeyEvent.META_CTRL_ON));
         }
     }
-        public void sendKeyWithMeta(int keyCode, int metaState) {
+
+    public void sendKeyWithMeta(int keyCode, int metaState) {
         InputConnection ic = getCurrentInputConnection();
         if (ic != null) {
             long now = System.currentTimeMillis();
             ic.sendKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0, metaState));
             ic.sendKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, keyCode, 0, metaState));
         }
-        }
-    
+    }
 }
