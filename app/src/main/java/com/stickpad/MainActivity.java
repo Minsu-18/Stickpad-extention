@@ -15,6 +15,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 public class MainActivity extends Activity {
@@ -34,10 +35,12 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(Color.parseColor("#FF121218"));
+
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.parseColor("#FF121218"));
-        root.setPadding(dp(20), dp(40), dp(20), dp(20));
+        root.setPadding(dp(20), dp(36), dp(20), dp(24));
 
         TextView title = new TextView(this);
         title.setText("StickPad Setup");
@@ -50,38 +53,56 @@ public class MainActivity extends Activity {
         sub.setText("Enable these once after installing:");
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         sub.setTextColor(Color.parseColor("#AAFFFFFF"));
-        sub.setPadding(0, dp(4), 0, dp(20));
+        sub.setPadding(0, dp(4), 0, dp(18));
         root.addView(sub);
 
-        root.addView(makeBtn("1. Allow Microphone (Voice Typing)", () -> {
+        root.addView(makeBtn("1. Open App Info (⋮ → Allow Restricted Settings)", () -> {
+            Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getPackageName()));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        }));
+
+        root.addView(makeBtn("2. Allow Microphone (Voice Typing)", () -> {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
                     && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
                 requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 101);
             }
         }));
 
-        root.addView(makeBtn("2. Allow Display Over Other Apps", () -> {
+        root.addView(makeBtn("3. Allow Display Over Other Apps", () -> {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                         Uri.parse("package:" + getPackageName()));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 startActivity(i);
             }
         }));
 
-        root.addView(makeBtn("3. Enable Accessibility (Mouse Trackpad)", () -> {
+        root.addView(makeBtn("4. Enable Accessibility (Mouse Trackpad)", () -> {
             startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
         }));
 
-        root.addView(makeBtn("4. Enable StickPad Keyboard", () -> {
+        root.addView(makeBtn("5. Allow Modify System Settings (Brightness)", () -> {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                Intent i = new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS,
+                        Uri.parse("package:" + getPackageName()));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+            }
+        }));
+
+        root.addView(makeBtn("6. Enable StickPad Keyboard", () -> {
             startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS));
         }));
 
-        root.addView(makeBtn("5. Select StickPad as Active Keyboard", () -> {
+        root.addView(makeBtn("7. Select StickPad as Active Keyboard", () -> {
             InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
             if (imm != null) imm.showInputMethodPicker();
         }));
 
-        setContentView(root);
+        scroll.addView(root);
+        setContentView(scroll);
     }
 
     private TextView makeBtn(String label, Runnable action) {
