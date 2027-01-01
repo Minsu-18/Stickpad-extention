@@ -118,6 +118,24 @@ public class StickPadOverlayService extends Service {
         }
     };
 
+        private final Runnable micSilenceTimeout = new Runnable() {
+        @Override
+        public void run() {
+            if (isListening) {
+                Toast.makeText(StickPadOverlayService.this, "Mic stopped (7s silence)", Toast.LENGTH_SHORT).show();
+                stopVoiceListening();
+            }
+        }
+    };
+
+    private void resetMicSilenceTimer() {
+        handler.removeCallbacks(micSilenceTimeout);
+        if (isListening) {
+            handler.postDelayed(micSilenceTimeout, 7000);
+        }
+    }
+
+
     private int dp(float v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
     }
@@ -463,13 +481,14 @@ public class StickPadOverlayService extends Service {
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
     }
 
-    private void refreshSuggestions() {
+        private void refreshSuggestions() {
         if (suggestionBar == null) return;
         suggestionBar.removeAllViews();
-        List<String> list = WordPredictor.getSuggestions(this, currentWord, 4);
+
+        List<String> list = WordPredictor.getSuggestions(this, currentWord, 3);
         for (String s : list) {
             TextView chip = new TextView(this);
-            chip.setText(s.length() > 18 ? s.substring(0, 18) + "…" : s);
+            chip.setText(s.length() > 16 ? s.substring(0, 16) + "…" : s);
             chip.setGravity(Gravity.CENTER);
             chip.setSingleLine(true);
             chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
@@ -493,7 +512,31 @@ public class StickPadOverlayService extends Service {
             });
             suggestionBar.addView(chip);
         }
+
+        // One-tap button to permanently save the currently typed word
+        if (currentWord.length() >= 2) {
+            TextView addWordBtn = new TextView(this);
+            addWordBtn.setText("+ " + currentWord);
+            addWordBtn.setGravity(Gravity.CENTER);
+            addWordBtn.setSingleLine(true);
+            addWordBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+            addWordBtn.setTypeface(Typeface.DEFAULT_BOLD);
+            addWordBtn.setTextColor(Color.WHITE);
+            addWordBtn.setBackground(roundBg(Color.parseColor("#FF4A6CF7"), 6, Color.WHITE, 1));
+            addWordBtn.setPadding(dp(8), 0, dp(8), 0);
+            LinearLayout.LayoutParams addLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT);
+            addLp.setMargins(dp(2), 0, dp(2), 0);
+            addWordBtn.setLayoutParams(addLp);
+            addWordBtn.setOnClickListener(v -> {
+                WordPredictor.addCustomWord(this, currentWord);
+                Toast.makeText(this, "Saved word: " + currentWord, Toast.LENGTH_SHORT).show();
+                refreshSuggestions();
+            });
+            suggestionBar.addView(addWordBtn);
+        }
     }
+
 
     // Trackpad + Swipe Area + Arrow Bar ([▲][▼] left, [◄] mid, [►] right)
     private void renderTrackpadView() {
