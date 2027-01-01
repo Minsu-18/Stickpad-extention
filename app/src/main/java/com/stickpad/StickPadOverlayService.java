@@ -1947,26 +1947,49 @@ public class StickPadOverlayService extends Service {
         int maxVol = am != null ? Math.max(1, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)) : 15;
         int curVol = am != null ? am.getStreamVolume(AudioManager.STREAM_MUSIC) : 7;
 
-             View volSlider = makeVerticalPillSlider(
-             "🔊",
-             maxVol,
-             curVol,
-             val -> {
-                 if (am != null) {
-                     try {
-                         int safeVal = Math.max(0, Math.min(maxVol, val));
-                         am.setStreamVolume(AudioManager.STREAM_MUSIC, safeVal, AudioManager.FLAG_SHOW_UI);
-                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP && am.isVolumeFixed()) {
-                             Toast.makeText(StickPadOverlayService.this, "Device volume is fixed by system/BT", Toast.LENGTH_SHORT).show();
-                         }
-                     } catch (SecurityException se) {
-                         Toast.makeText(StickPadOverlayService.this, "Volume blocked by Do Not Disturb", Toast.LENGTH_SHORT).show();
-                     } catch (Exception e) {
-                         Toast.makeText(StickPadOverlayService.this, "Vol error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-                     }
-                 }
-             }
-     );
+                     View volSlider = makeVerticalPillSlider(
+                "🔊",
+                maxVol,
+                curVol,
+                val -> {
+                    if (am != null) {
+                        try {
+                            int safeVal = Math.max(0, Math.min(maxVol, val));
+                            int actual = am.getStreamVolume(AudioManager.STREAM_MUSIC);
+                            int diff = safeVal - actual;
+
+                            if (diff > 0) {
+                                // Step up like pressing the physical Volume Up button
+                                for (int i = 0; i < diff; i++) {
+                                    am.adjustStreamVolume(
+                                            AudioManager.STREAM_MUSIC,
+                                            AudioManager.ADJUST_RAISE,
+                                            AudioManager.FLAG_SHOW_UI | AudioManager.FLAG_REMOVE_SOUND_AND_VIBRATE);
+                                }
+                            } else if (diff < 0) {
+                                // Step down like pressing the physical Volume Down button
+                                for (int i = 0; i < Math.abs(diff); i++) {
+                                    am.adjustStreamVolume(
+                                            AudioManager.STREAM_MUSIC,
+                                            AudioManager.ADJUST_LOWER,
+                                            AudioManager.FLAG_SHOW_UI | AudioManager.FLAG_REMOVE_SOUND_AND_VIBRATE);
+                                }
+                            } else {
+                                // Already at level: still pop up the system volume bar so it stays synced
+                                am.adjustStreamVolume(
+                                        AudioManager.STREAM_MUSIC,
+                                        AudioManager.ADJUST_SAME,
+                                        AudioManager.FLAG_SHOW_UI);
+                            }
+                        } catch (SecurityException se) {
+                            Toast.makeText(StickPadOverlayService.this, "Volume blocked by Do Not Disturb", Toast.LENGTH_SHORT).show();
+                        } catch (Exception e) {
+                            Toast.makeText(StickPadOverlayService.this, "Vol error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                }
+        );
+
 
         LinearLayout.LayoutParams vLp = new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
