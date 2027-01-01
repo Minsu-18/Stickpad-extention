@@ -1938,7 +1938,7 @@ public class StickPadOverlayService extends Service {
             );
             LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(
                     0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
-            bLp.setMargins(dp(10), dp(4), dp(10), dp(4));
+            bLp.setMargins(dp(4), dp(4), dp(4), dp(4));
             row.addView(briSlider, bLp);
         }
 
@@ -1947,7 +1947,7 @@ public class StickPadOverlayService extends Service {
         int maxVol = am != null ? Math.max(1, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)) : 15;
         int curVol = am != null ? am.getStreamVolume(AudioManager.STREAM_MUSIC) : 7;
 
-                     View volSlider = makeVerticalPillSlider(
+         View volSlider = makeVerticalPillSlider(
                 "🔊",
                 maxVol,
                 curVol,
@@ -1956,26 +1956,12 @@ public class StickPadOverlayService extends Service {
                         try {
                             int safeVal = Math.max(0, Math.min(maxVol, val));
                             int actual = am.getStreamVolume(AudioManager.STREAM_MUSIC);
-                            int diff = safeVal - actual;
-
-                            if (diff > 0) {
-                                // Step up like pressing the physical Volume Up button
-                                for (int i = 0; i < diff; i++) {
-                                    am.adjustStreamVolume(
-                                            AudioManager.STREAM_MUSIC,
-                                            AudioManager.ADJUST_RAISE,
-                                            AudioManager.FLAG_SHOW_UI | AudioManager.FLAG_REMOVE_SOUND_AND_VIBRATE);
-                                }
-                            } else if (diff < 0) {
-                                // Step down like pressing the physical Volume Down button
-                                for (int i = 0; i < Math.abs(diff); i++) {
-                                    am.adjustStreamVolume(
-                                            AudioManager.STREAM_MUSIC,
-                                            AudioManager.ADJUST_LOWER,
-                                            AudioManager.FLAG_SHOW_UI | AudioManager.FLAG_REMOVE_SOUND_AND_VIBRATE);
-                                }
+                            if (safeVal != actual) {
+                                am.setStreamVolume(
+                                        AudioManager.STREAM_MUSIC,
+                                        safeVal,
+                                        AudioManager.FLAG_SHOW_UI);
                             } else {
-                                // Already at level: still pop up the system volume bar so it stays synced
                                 am.adjustStreamVolume(
                                         AudioManager.STREAM_MUSIC,
                                         AudioManager.ADJUST_SAME,
@@ -1993,7 +1979,7 @@ public class StickPadOverlayService extends Service {
 
         LinearLayout.LayoutParams vLp = new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
-        vLp.setMargins(dp(10), dp(4), dp(10), dp(4));
+        vLp.setMargins(dp(4), dp(4), dp(4), dp(4));
         row.addView(volSlider, vLp);
 
         keysContainer.addView(row);
@@ -2008,13 +1994,6 @@ public class StickPadOverlayService extends Service {
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
 
-        TextView pct = new TextView(this);
-        pct.setText(Math.round((initial * 100f) / Math.max(1, max)) + "%");
-        pct.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-        pct.setTypeface(Typeface.DEFAULT_BOLD);
-        pct.setTextColor(isDark ? Color.parseColor("#CCFFFFFF") : Color.parseColor("#CC1C1C1E"));
-        pct.setPadding(0, 0, 0, dp(4));
-        col.addView(pct);
 
         final android.widget.FrameLayout pill = new android.widget.FrameLayout(this);
         pill.setBackground(roundBg(
@@ -2056,7 +2035,6 @@ public class StickPadOverlayService extends Service {
             float frac = Math.max(0f, Math.min(1f, lastVal[0] / (float) Math.max(1, max)));
             fillLp.height = Math.round(h * frac);
             fill.setLayoutParams(fillLp);
-            pct.setText(Math.round(frac * 100f) + "%");
             iconView.setTextColor(frac > 0.22f ? Color.parseColor("#FF1C1C1E") : Color.WHITE);
         };
         pill.post(updateVisual);
