@@ -112,7 +112,8 @@ public class StickPadOverlayService extends Service {
     };
 
     private SpeechRecognizer speechRecognizer;
-
+    
+     private String lastPartialText = "";
     private final Runnable repeatBackspace = new Runnable() {
         @Override
         public void run() {
@@ -2072,6 +2073,48 @@ public class StickPadOverlayService extends Service {
         return col;
     }
 
+        private void commitIncrementalWords(String fullText, boolean isFinal) {
+        StickPadIME ime = StickPadIME.getInstance();
+        if (ime == null || fullText == null) return;
+
+        String current = fullText.trim();
+        if (current.isEmpty()) return;
+
+        String prev = lastPartialText.trim();
+        if (prev.isEmpty()) {
+            // Only commit completed words on partial; commit everything on final
+            if (isFinal) {
+                ime.commitText(current + " ");
+                lastPartialText = current;
+            } else {
+                int lastSpace = current.lastIndexOf(' ');
+                if (lastSpace > 0) {
+                    String ready = current.substring(0, lastSpace);
+                    ime.commitText(ready + " ");
+                    lastPartialText = ready;
+                }
+            }
+            return;
+        }
+
+        if (current.startsWith(prev) && current.length() > prev.length()) {
+            String delta = current.substring(prev.length()).trim();
+            if (delta.isEmpty()) return;
+
+            if (isFinal) {
+                ime.commitText(delta + " ");
+                lastPartialText = current;
+            } else {
+                int lastSpace = delta.lastIndexOf(' ');
+                if (lastSpace > 0) {
+                    String ready = delta.substring(0, lastSpace);
+                    ime.commitText(ready + " ");
+                    lastPartialText = prev + " " + ready;
+                }
+            }
+        }
+    }
+
     private void startVoiceListening() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
                 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -2094,7 +2137,6 @@ public class StickPadOverlayService extends Service {
                 @Override public void onRmsChanged(float rmsdB) {}
                 @Override public void onBufferReceived(byte[] buffer) {}
                 @Override public void onEndOfSpeech() {}
-                @Override public void onPartialResults(Bundle partialResults) {}
                 @Override public void onEvent(int eventType, Bundle params) {}
 
                 @Override
@@ -2111,30 +2153,41 @@ public class StickPadOverlayService extends Service {
                     }
                 }
 
+                 @Override
+                public void onPartialResults(Bundle partialResults) {
+                    resetMicSilenceTimer();
+                    ArrayList<String> matches = partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    if (matches != null && !matches.isEmpty()) {
+                        commitIncrementalWords(matches.get(0), false);
+                    }
+                }
+
                 @Override
                 public void onResults(Bundle results) {
                     resetMicSilenceTimer();
                     ArrayList<String> matches = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                     if (matches != null && !matches.isEmpty()) {
-                        StickPadIME ime = StickPadIME.getInstance();
-                        if (ime != null) ime.commitText(matches.get(0) + " ");
+                        commitIncrementalWords(matches.get(0), true);
                     }
+                    lastPartialText = "";
                     if (isListening) {
                         handler.postDelayed(() -> {
                             if (isListening && speechRecognizer != null) launchRecognizerIntent();
                         }, 150);
                     }
                 }
+
             });
         }
         launchRecognizerIntent();
     }
 
-    private void launchRecognizerIntent() {
+        private void launchRecognizerIntent() {
+        lastPartialText = "";
         Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN");
-        intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
+        intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
         try {
             speechRecognizer.startListening(intent);
         } catch (Exception e) {
