@@ -69,6 +69,11 @@ public class StickPadOverlayService extends Service {
     private boolean altActive = false;
     private long lastShiftTap = 0;
 
+    // Phase 4: Predictor & Glide state
+    private String currentWord = "";
+    private LinearLayout suggestionBar;
+    private final StringBuilder glideBuffer = new StringBuilder();
+
     // Shortcut Maker draft state
     private String draftLabel = "";
     private String draftValue = "";
@@ -83,6 +88,10 @@ public class StickPadOverlayService extends Service {
         public void run() {
             StickPadIME ime = StickPadIME.getInstance();
             if (ime != null) ime.sendBackspace();
+            if (!currentWord.isEmpty()) {
+                currentWord = currentWord.substring(0, currentWord.length() - 1);
+                refreshSuggestions();
+            }
             handler.postDelayed(this, 65);
         }
     };
@@ -250,6 +259,39 @@ public class StickPadOverlayService extends Service {
             renderKeys();
         }
         renderToolbar();
+    }
+
+    // PHASE 4: Refresh Suggestion Strip
+    private void refreshSuggestions() {
+        if (suggestionBar == null) return;
+        suggestionBar.removeAllViews();
+        List<String> list = WordPredictor.getSuggestions(this, currentWord, 4);
+        for (String s : list) {
+            TextView chip = new TextView(this);
+            chip.setText(s.length() > 18 ? s.substring(0, 18) + "…" : s);
+            chip.setGravity(Gravity.CENTER);
+            chip.setSingleLine(true);
+            chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            chip.setTextColor(isDark ? Color.WHITE : Color.BLACK);
+            chip.setBackground(roundBg(
+                    isDark ? Color.parseColor("#FF2A2A35") : Color.parseColor("#FFE4E7F2"), 6,
+                    isDark ? Color.parseColor("#33FFFFFF") : Color.parseColor("#22000000"), 1));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+            lp.setMargins(dp(2), 0, dp(2), 0);
+            chip.setLayoutParams(lp);
+            chip.setOnClickListener(v -> {
+                StickPadIME ime = StickPadIME.getInstance();
+                if (ime != null) {
+                    for (int i = 0; i < currentWord.length(); i++) ime.sendBackspace();
+                    ime.commitText(s + " ");
+                    WordPredictor.recordWord(this, s);
+                    currentWord = "";
+                    refreshSuggestions();
+                }
+            });
+            suggestionBar.addView(chip);
+        }
     }
 
     // PHASE 3: System-Wide Trackpad (75% Trackpad + 25% Swipe Area + Sensitivity Slider)
@@ -662,6 +704,16 @@ public class StickPadOverlayService extends Service {
 
     private void renderKeys() {
         keysContainer.removeAllViews();
+
+        // Phase 4: Suggestion Bar
+        suggestionBar = new LinearLayout(this);
+        suggestionBar.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams sugLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(30));
+        sugLp.setMargins(0, 0, 0, dp(3));
+        keysContainer.addView(suggestionBar, sugLp);
+        refreshSuggestions();
+
         if (isQwerty) {
             addKeyRow(new String[]{"1", "2", "3", "4", "5", "6", "7", "8", "9", "0"}, 1f);
             addKeyRow(new String[]{"q", "w", "e", "r", "t", "y", "u", "i", "o", "p"}, 1f);
@@ -686,6 +738,10 @@ public class StickPadOverlayService extends Service {
                 if (e.getAction() == MotionEvent.ACTION_DOWN) {
                     StickPadIME ime = StickPadIME.getInstance();
                     if (ime != null) ime.sendBackspace();
+                    if (!currentWord.isEmpty()) {
+                        currentWord = currentWord.substring(0, currentWord.length() - 1);
+                        refreshSuggestions();
+                    }
                     handler.postDelayed(repeatBackspace, 380);
                     return true;
                 } else if (e.getAction() == MotionEvent.ACTION_UP || e.getAction() == MotionEvent.ACTION_CANCEL) {
@@ -709,6 +765,10 @@ public class StickPadOverlayService extends Service {
                 if (e.getAction() == MotionEvent.ACTION_DOWN) {
                     StickPadIME ime = StickPadIME.getInstance();
                     if (ime != null) ime.sendBackspace();
+                    if (!currentWord.isEmpty()) {
+                        currentWord = currentWord.substring(0, currentWord.length() - 1);
+                        refreshSuggestions();
+                    }
                     handler.postDelayed(repeatBackspace, 380);
                     return true;
                 } else if (e.getAction() == MotionEvent.ACTION_UP || e.getAction() == MotionEvent.ACTION_CANCEL) {
@@ -749,15 +809,54 @@ public class StickPadOverlayService extends Service {
         if (altActive) altBtn.setBackground(roundBg(Color.parseColor("#FF4A6CF7"), 8, Color.WHITE, 1));
         bottom.addView(altBtn);
 
-        bottom.addView(makeActionKey("SPACE", 3.0f, v -> {
-            StickPadIME ime = StickPadIME.getInstance();
-            if (ime != null) ime.commitText(" ");
-        }));
+        // Phase 4: Spacebar with Swipe Cursor Navigation
+        TextView spaceBtn = makeActionKey("SPACE", 3.0f, null);
+        spaceBtn.setOnTouchListener(new View.OnTouchListener() {
+            float lastX;
+            boolean swiped = false;
+            @Override
+            public boolean onTouch(View v, MotionEvent e) {
+                StickPadIME ime = StickPadIME.getInstance();
+                if (ime == null) return false;
+                switch (e.getAction()) {
+                    case MotionEvent.ACTION_DOWN:
+                        lastX = e.getRawX();
+                        swiped = false;
+                        return true;
+                    case MotionEvent.ACTION_MOVE:
+                        float dx = e.getRawX() - lastX;
+                        if (Math.abs(dx) > dp(14)) {
+                            swiped = true;
+                            ime.moveTextCursor(dx > 0 ? 1 : -1);
+                            lastX = e.getRawX();
+                        }
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                        if (!swiped) {
+                            if (!currentWord.isEmpty()) {
+                                WordPredictor.recordWord(StickPadOverlayService.this, currentWord);
+                                currentWord = "";
+                                refreshSuggestions();
+                            }
+                            ime.commitText(" ");
+                        }
+                        return true;
+                }
+                return false;
+            }
+        });
+        bottom.addView(spaceBtn);
+
         bottom.addView(makeActionKey("DEL", 1.1f, v -> {
             StickPadIME ime = StickPadIME.getInstance();
             if (ime != null) ime.sendDelete();
         }));
         bottom.addView(makeActionKey("↵", 1.3f, v -> {
+            if (!currentWord.isEmpty()) {
+                WordPredictor.recordWord(this, currentWord);
+                currentWord = "";
+                refreshSuggestions();
+            }
             StickPadIME ime = StickPadIME.getInstance();
             if (ime != null) ime.sendEnter();
         }));
@@ -1017,11 +1116,19 @@ public class StickPadOverlayService extends Service {
                 ctrlActive = false;
                 altActive = false;
                 if (shiftState == 1) shiftState = 0;
+                currentWord = "";
                 renderKeys();
                 return;
             }
 
             ime.commitText(label);
+            if (label.length() == 1 && Character.isLetterOrDigit(label.charAt(0))) {
+                currentWord += label.toLowerCase();
+            } else {
+                currentWord = "";
+            }
+            refreshSuggestions();
+
             if (shiftState == 1) {
                 shiftState = 0;
                 renderKeys();
