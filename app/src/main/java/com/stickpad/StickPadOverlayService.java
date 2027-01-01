@@ -77,6 +77,8 @@ public class StickPadOverlayService extends Service {
     private String calcResult = "";
     private boolean isListening = false;
     private float padSensitivity = 2.0f;
+     private boolean showSensBar = false;
+
 
     private int shiftState = 0;
     private boolean ctrlActive = false;
@@ -492,14 +494,9 @@ public class StickPadOverlayService extends Service {
         keysContainer.setOrientation(LinearLayout.VERTICAL);
         body.addView(keysContainer, new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
-
-              if (toolScroll != null) {
-          savedToolbarScrollY = toolScroll.getScrollY();
-      }
-      toolScroll = new ScrollView(this);
-                  
-                   if (toolScroll != null) {
-         savedToolbarScrollY = toolScroll.getScrollY();
+        
+     if (toolScroll != null) {
+     savedToolbarScrollY = toolScroll.getScrollY();
      }
      toolScroll = new ScrollView(this);
      toolScroll.setVerticalScrollBarEnabled(false);
@@ -913,36 +910,50 @@ public class StickPadOverlayService extends Service {
 
         acc.showCursor();
 
-        LinearLayout sensRow = new LinearLayout(this);
-        sensRow.setOrientation(LinearLayout.HORIZONTAL);
-        sensRow.setGravity(Gravity.CENTER_VERTICAL);
-        sensRow.setPadding(dp(4), dp(2), dp(4), dp(4));
+                // Toggle button for the sensitivity bar (top-left above trackpad)
+        LinearLayout topCtrl = new LinearLayout(this);
+        topCtrl.setOrientation(LinearLayout.HORIZONTAL);
+        topCtrl.setGravity(Gravity.CENTER_VERTICAL);
+        topCtrl.setPadding(dp(2), 0, dp(2), dp(2));
 
-        TextView sensLabel = new TextView(this);
-        sensLabel.setText(String.format("Sens %.1fx", padSensitivity));
-        sensLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-        sensLabel.setTextColor(isDark ? Color.WHITE : Color.BLACK);
-        sensRow.addView(sensLabel);
-
-        SeekBar slider = new SeekBar(this);
-        slider.setMax(40);
-        slider.setProgress(Math.round((padSensitivity - 1.0f) * 10f));
-        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                padSensitivity = 1.0f + (progress / 10f);
-                sensLabel.setText(String.format("Sens %.1fx", padSensitivity));
-            }
-            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-            @Override public void onStopTrackingTouch(SeekBar seekBar) { saveWindowState(); }
-        });
-        sensRow.addView(slider, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        keysContainer.addView(sensRow);
+        TextView sensToggleBtn = makeActionKey(
+                showSensBar ? "✕ Sens " + String.format("%.1fx", padSensitivity)
+                            : "⚙ Sens " + String.format("%.1fx", padSensitivity),
+                0f,
+                v -> {
+                    showSensBar = !showSensBar;
+                    renderTrackpadView();
+                });
+        LinearLayout.LayoutParams stLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(28));
+        sensToggleBtn.setPadding(dp(10), 0, dp(10), 0);
+        sensToggleBtn.setLayoutParams(stLp);
+        topCtrl.addView(sensToggleBtn);
+        keysContainer.addView(topCtrl);
 
         LinearLayout mainPad = new LinearLayout(this);
         mainPad.setOrientation(LinearLayout.HORIZONTAL);
         mainPad.setLayoutParams(new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // ── LEFT: COLLAPSIBLE VERTICAL SENSITIVITY PILL (0.4x – 5.0x) ──
+        if (showSensBar) {
+            int curStep = Math.round((padSensitivity - 0.4f) * 10f);
+            View sensPill = makeVerticalPillSlider(
+                    "🖱",
+                    46, // 0.4x to 5.0x in 0.1x steps
+                    Math.max(0, Math.min(46, curStep)),
+                    val -> {
+                        padSensitivity = 0.4f + (val / 10f);
+                        sensToggleBtn.setText("✕ Sens " + String.format("%.1fx", padSensitivity));
+                        saveWindowState();
+                    }
+            );
+            LinearLayout.LayoutParams spLp = new LinearLayout.LayoutParams(
+                    dp(56), LinearLayout.LayoutParams.MATCH_PARENT);
+            spLp.setMargins(0, dp(2), dp(6), dp(2));
+            mainPad.addView(sensPill, spLp);
+        }
 
         LinearLayout padCol = new LinearLayout(this);
         padCol.setOrientation(LinearLayout.VERTICAL);
@@ -985,6 +996,7 @@ public class StickPadOverlayService extends Service {
                 return false;
             }
         });
+
 
         TextView swipeArea = new TextView(this);
         swipeArea.setText("SWIPE / SCROLL AREA");
@@ -1362,32 +1374,33 @@ public class StickPadOverlayService extends Service {
             qwertyZone.setLayoutParams(new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, 0, 3f));
 
-            LinearLayout r1 = newRow();
-            for (String k : new String[]{"q", "w", "e", "r", "t", "y", "u", "i", "o", "p"}) {
-                r1.addView(makeCharKey(k, 1f));
-            }
-            qwertyZone.addView(r1, rowParams());
+         LinearLayout r1 = newRow();
+         for (String k : new String[]{"q", "w", "e", "r", "t", "y", "u", "i", "o", "p"}) {
+             r1.addView(makeCharKey(k, getKeyWeight(k)));
+         }
+         qwertyZone.addView(r1, rowParams());
 
-            LinearLayout r2 = newRow();
-            for (String k : new String[]{"a", "s", "d", "f", "g", "h", "j", "k", "l"}) {
-                r2.addView(makeCharKey(k, 1f));
-            }
-            qwertyZone.addView(r2, rowParams());
+         LinearLayout r2 = newRow();
+         for (String k : new String[]{"a", "s", "d", "f", "g", "h", "j", "k", "l"}) {
+             r2.addView(makeCharKey(k, getKeyWeight(k)));
+         }
+         qwertyZone.addView(r2, rowParams());
 
-            LinearLayout r3 = newRow();
-            TextView rowShift = makeActionKey(shiftState == 2 ? "CAPS" : (shiftState == 1 ? "⇧*" : "⇧"), 1.5f, v -> {
-                long now = System.currentTimeMillis();
-                if (now - lastShiftTap < 350) shiftState = (shiftState == 2) ? 0 : 2;
-                else shiftState = (shiftState == 0) ? 1 : 0;
-                lastShiftTap = now;
-                renderKeys();
-            });
-            if (shiftState > 0) rowShift.setBackground(roundBg(Color.parseColor("#FF4A6CF7"), 8, Color.WHITE, 1));
-            r3.addView(rowShift);
+         LinearLayout r3 = newRow();
+         TextView rowShift = makeActionKey(shiftState == 2 ? "S+" : (shiftState == 1 ? "S*" : "S"), 1.35f, v -> {
+             long now = System.currentTimeMillis();
+             if (now - lastShiftTap < 350) shiftState = (shiftState == 2) ? 0 : 2;
+             else shiftState = (shiftState == 0) ? 1 : 0;
+             lastShiftTap = now;
+             renderKeys();
+         });
+         if (shiftState > 0) rowShift.setBackground(roundBg(Color.parseColor("#FF4A6CF7"), 8, Color.WHITE, 1));
+         r3.addView(rowShift);
 
-            for (String k : new String[]{"z", "x", "c", "v", "b", "n", "m"}) {
-                r3.addView(makeCharKey(k, 1f));
-            }
+         for (String k : new String[]{"z", "x", "c", "v", "b", "n", "m"}) {
+             r3.addView(makeCharKey(k, getKeyWeight(k)));
+         }
+
             TextView bksp = makeActionKey("⌫", 1.5f, null);
             bksp.setOnTouchListener((v, e) -> {
                 if (e.getAction() == MotionEvent.ACTION_DOWN) {
@@ -1691,7 +1704,8 @@ public class StickPadOverlayService extends Service {
                         case MotionEvent.ACTION_MOVE:
                             float dy = e.getRawY() - lastY;
                             if (Math.abs(dy) > dp(6)) {
-                                acc.performSwipeFromCursor(0, dy * 3.0f, 120);
+                            acc.performSwipeFromCursor(0, dy * 5.5f, 90);
+
                                 lastY = e.getRawY();
                             }
                             return true;
@@ -2101,6 +2115,39 @@ public class StickPadOverlayService extends Service {
         keysContainer.addView(row, rowParams());
     }
 
+     private float getKeyWeight(String k) {
+     if (k == null || k.length() != 1) return 1.0f;
+     switch (Character.toLowerCase(k.charAt(0))) {
+         case 'e': return 1.30f;
+         case 't': return 1.24f;
+         case 'a': return 1.22f;
+         case 'o': return 1.20f;
+         case 'i': return 1.16f;
+         case 'n': return 1.15f;
+         case 's': return 1.14f;
+         case 'h': return 1.12f;
+         case 'r': return 1.12f;
+         case 'd': return 1.06f;
+         case 'l': return 1.05f;
+         case 'u': return 1.00f;
+         case 'c': return 1.00f;
+         case 'm': return 0.98f;
+         case 'w': return 0.98f;
+         case 'f': return 0.96f;
+         case 'y': return 0.96f;
+         case 'g': return 0.95f;
+         case 'p': return 0.94f;
+         case 'b': return 0.90f;
+         case 'v': return 0.86f;
+         case 'k': return 0.84f;
+         case 'x': return 0.80f;
+         case 'q': return 0.78f;
+         case 'j': return 0.78f;
+         case 'z': return 0.78f;
+         default:  return 1.0f;
+     }
+ }
+
     private TextView makeCharKey(String raw, float weight) {
         final String label = (shiftState > 0 && raw.length() == 1) ? raw.toUpperCase() : raw;
         TextView tv = new TextView(this);
@@ -2108,6 +2155,8 @@ public class StickPadOverlayService extends Service {
         tv.setGravity(Gravity.CENTER);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         tv.setTextColor(isDark ? Color.WHITE : Color.parseColor("#FF1C1C1E"));
+        tv.setMinWidth(dp(26));
+        tv.setMinHeight(dp(34));
         tv.setBackground(roundBg(
                 isDark ? Color.parseColor("#FF3A3A3C") : Color.WHITE, 9,
                 isDark ? Color.parseColor("#22FFFFFF") : Color.parseColor("#18000000"), 1));
