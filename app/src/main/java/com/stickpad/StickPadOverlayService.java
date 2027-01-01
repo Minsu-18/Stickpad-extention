@@ -68,6 +68,9 @@ public class StickPadOverlayService extends Service {
     private boolean showShortcuts = false;
     private boolean showTrackpad = false;
     private boolean showClipboard = false;
+    private boolean showNumpad = false;
+    private String calcExpression = "";
+    private String calcResult = "";
     private boolean isListening = false;
     private float padSensitivity = 2.0f;
 
@@ -264,10 +267,6 @@ public class StickPadOverlayService extends Service {
         return indent + nextNum + delim;
     }
 
-    /**
-     * Executes a shortcut string as a real key combo (e.g. "CTRL+a", "CTRL+v", "CTRL+SHIFT+t", "DEL")
-     * if it contains modifier/special key tokens; otherwise commits it as plain text.
-     */
     private void executeShortcut(String rawValue) {
         StickPadIME ime = StickPadIME.getInstance();
         if (ime == null || rawValue == null || rawValue.isEmpty()) return;
@@ -308,7 +307,6 @@ public class StickPadOverlayService extends Service {
 
         int kc = toKeyCode(keyPart);
         if (kc != KeyEvent.KEYCODE_UNKNOWN) {
-            // Use native context menu actions for CTRL+A/C/X/V so no stray letter is typed
             if (meta == KeyEvent.META_CTRL_ON && (
                     kc == KeyEvent.KEYCODE_A || kc == KeyEvent.KEYCODE_C
                     || kc == KeyEvent.KEYCODE_X || kc == KeyEvent.KEYCODE_V)) {
@@ -317,7 +315,6 @@ public class StickPadOverlayService extends Service {
                 ime.sendKeyWithMeta(kc, meta);
             }
         }
-        // Do NOT fall back to commitText(rawValue) for combo shortcuts
     }
 
     private void loadClipHistory() {
@@ -460,7 +457,8 @@ public class StickPadOverlayService extends Service {
         TextView title = new TextView(this);
         String titleTxt = isListening ? "● Listening..." :
                 (showTrackpad ? "StickPad Trackpad" :
-                        (showClipboard ? "Clipboard History" : "StickPad  •  Drag to move"));
+                        (showClipboard ? "Clipboard History" :
+                                (showNumpad ? "StickPad Numpad & Calc" : "StickPad  •  Drag to move")));
         title.setText(titleTxt);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         title.setTextColor(isListening
@@ -514,6 +512,8 @@ public class StickPadOverlayService extends Service {
             renderClipboardView();
         } else if (showShortcuts) {
             renderShortcutsView();
+        } else if (showNumpad) {
+            renderNumpadView();
         } else {
             renderKeys();
         }
@@ -594,6 +594,215 @@ public class StickPadOverlayService extends Service {
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
     }
 
+    // NUMPAD + BUILT-IN CALCULATOR
+    private void renderNumpadView() {
+        keysContainer.removeAllViews();
+
+        LinearLayout calcBar = new LinearLayout(this);
+        calcBar.setOrientation(LinearLayout.HORIZONTAL);
+        calcBar.setGravity(Gravity.CENTER_VERTICAL);
+        calcBar.setPadding(dp(6), dp(4), dp(6), dp(4));
+        calcBar.setBackground(roundBg(
+                isDark ? Color.parseColor("#FF1F1F24") : Color.WHITE, 10,
+                isDark ? Color.parseColor("#33FFFFFF") : Color.parseColor("#22000000"), 1));
+        LinearLayout.LayoutParams cbLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(38));
+        cbLp.setMargins(dp(2), 0, dp(2), dp(4));
+        calcBar.setLayoutParams(cbLp);
+
+        TextView calcDisplay = new TextView(this);
+        String disp = calcExpression.isEmpty() ? "Calc: tap numbers/ops" :
+                (calcResult.isEmpty() ? calcExpression : calcExpression + " = " + calcResult);
+        calcDisplay.setText(disp);
+        calcDisplay.setSingleLine(true);
+        calcDisplay.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        calcDisplay.setTextColor(isDark ? Color.parseColor("#FFE5E5EA") : Color.parseColor("#FF1C1C1E"));
+        calcBar.addView(calcDisplay, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView insertResBtn = makeActionKey("→", 0f, v -> {
+            String out = !calcResult.isEmpty() ? calcResult : calcExpression;
+            if (!out.isEmpty()) {
+                StickPadIME ime = StickPadIME.getInstance();
+                if (ime != null) ime.commitText(out);
+            }
+        });
+        insertResBtn.setLayoutParams(new LinearLayout.LayoutParams(dp(34), dp(28)));
+        insertResBtn.setBackground(roundBg(Color.parseColor("#FF4A6CF7"), 6, Color.WHITE, 1));
+        insertResBtn.setTextColor(Color.WHITE);
+        calcBar.addView(insertResBtn);
+
+        TextView clearCalcBtn = makeActionKey("C", 0f, v -> {
+            calcExpression = "";
+            calcResult = "";
+            renderNumpadView();
+        });
+        LinearLayout.LayoutParams clrLp = new LinearLayout.LayoutParams(dp(34), dp(28));
+        clrLp.setMargins(dp(4), 0, 0, 0);
+        clearCalcBtn.setLayoutParams(clrLp);
+        calcBar.addView(clearCalcBtn);
+
+        keysContainer.addView(calcBar);
+
+        String[][] pad = {
+                {"7", "8", "9", "÷", "⌫"},
+                {"4", "5", "6", "×", ":"},
+                {"1", "2", "3", "-", ","},
+                {"%", "0", ".", "+", "="}
+        };
+
+        for (String[] rowKeys : pad) {
+            LinearLayout row = newRow();
+            for (String k : rowKeys) {
+                final String key = k;
+                if (key.equals("⌫")) {
+                    TextView bksp = makeActionKey("⌫", 1f, null);
+                    bksp.setOnTouchListener((v, e) -> {
+                        if (e.getAction() == MotionEvent.ACTION_DOWN) {
+                            StickPadIME ime = StickPadIME.getInstance();
+                            if (ime != null) ime.sendBackspace();
+                            if (!calcExpression.isEmpty()) {
+                                calcExpression = calcExpression.substring(0, calcExpression.length() - 1);
+                                calcResult = "";
+                                calcDisplay.setText(calcExpression.isEmpty() ? "Calc: tap numbers/ops" : calcExpression);
+                            }
+                            handler.postDelayed(repeatBackspace, 380);
+                            return true;
+                        } else if (e.getAction() == MotionEvent.ACTION_UP || e.getAction() == MotionEvent.ACTION_CANCEL) {
+                            handler.removeCallbacks(repeatBackspace);
+                            return true;
+                        }
+                        return false;
+                    });
+                    row.addView(bksp);
+                } else if (key.equals("=")) {
+                    TextView eqBtn = makeActionKey("=", 1f, v -> {
+                        if (!calcExpression.isEmpty()) {
+                            String res = evalExpression(calcExpression);
+                            if (res != null) {
+                                calcResult = res;
+                                calcDisplay.setText(calcExpression + " = " + calcResult);
+                            } else {
+                                Toast.makeText(this, "Invalid expression", Toast.LENGTH_SHORT).show();
+                            }
+                        } else {
+                            StickPadIME ime = StickPadIME.getInstance();
+                            if (ime != null) ime.commitText("=");
+                        }
+                    });
+                    eqBtn.setBackground(roundBg(Color.parseColor("#FF4A6CF7"), 9, Color.WHITE, 1));
+                    eqBtn.setTextColor(Color.WHITE);
+                    row.addView(eqBtn);
+                } else {
+                    TextView btn = makeCharKey(key, 1f);
+                    btn.setOnClickListener(v -> {
+                        pulseGradient();
+                        StickPadIME ime = StickPadIME.getInstance();
+                        if (ime != null) ime.commitText(key);
+
+                        if (!key.equals(":") && !key.equals(",")) {
+                            if (!calcResult.isEmpty() && "+-×÷%".contains(key)) {
+                                calcExpression = calcResult + key;
+                            } else if (!calcResult.isEmpty()) {
+                                calcExpression = key;
+                            } else {
+                                calcExpression += key;
+                            }
+                            calcResult = "";
+                            calcDisplay.setText(calcExpression);
+                        }
+                    });
+                    row.addView(btn);
+                }
+            }
+            keysContainer.addView(row, rowParams());
+        }
+
+        LinearLayout bottom = newRow();
+        bottom.addView(makeActionKey("(", 0.8f, v -> {
+            StickPadIME ime = StickPadIME.getInstance();
+            if (ime != null) ime.commitText("(");
+            calcExpression += "(";
+            calcResult = "";
+            calcDisplay.setText(calcExpression);
+        }));
+        bottom.addView(makeActionKey(")", 0.8f, v -> {
+            StickPadIME ime = StickPadIME.getInstance();
+            if (ime != null) ime.commitText(")");
+            calcExpression += ")";
+            calcResult = "";
+            calcDisplay.setText(calcExpression);
+        }));
+        bottom.addView(makeActionKey("SPACE", 2.0f, v -> {
+            StickPadIME ime = StickPadIME.getInstance();
+            if (ime != null) ime.commitText(" ");
+        }));
+        bottom.addView(makeActionKey("↵", 1.2f, v -> {
+            StickPadIME ime = StickPadIME.getInstance();
+            if (ime != null) ime.sendEnter();
+        }));
+        keysContainer.addView(bottom, rowParams());
+    }
+
+    private String evalExpression(String raw) {
+        try {
+            final String expr = raw.replace("×", "*").replace("÷", "/").replace(" ", "");
+            double val = new Object() {
+                int pos = -1, ch;
+                void nextChar() { ch = (++pos < expr.length()) ? expr.charAt(pos) : -1; }
+                boolean eat(int charToEat) {
+                    while (ch == ' ') nextChar();
+                    if (ch == charToEat) { nextChar(); return true; }
+                    return false;
+                }
+                double parse() {
+                    nextChar();
+                    double x = parseExpression();
+                    if (pos < expr.length()) throw new RuntimeException("Unexpected: " + (char) ch);
+                    return x;
+                }
+                double parseExpression() {
+                    double x = parseTerm();
+                    for (;;) {
+                        if (eat('+')) x += parseTerm();
+                        else if (eat('-')) x -= parseTerm();
+                        else return x;
+                    }
+                }
+                double parseTerm() {
+                    double x = parseFactor();
+                    for (;;) {
+                        if (eat('*')) x *= parseFactor();
+                        else if (eat('/')) x /= parseFactor();
+                        else if (eat('%')) x %= parseFactor();
+                        else return x;
+                    }
+                }
+                double parseFactor() {
+                    if (eat('+')) return +parseFactor();
+                    if (eat('-')) return -parseFactor();
+                    double x;
+                    int startPos = this.pos;
+                    if (eat('(')) {
+                        x = parseExpression();
+                        eat(')');
+                    } else if ((ch >= '0' && ch <= '9') || ch == '.') {
+                        while ((ch >= '0' && ch <= '9') || ch == '.') nextChar();
+                        x = Double.parseDouble(expr.substring(startPos, this.pos));
+                    } else {
+                        throw new RuntimeException("Unexpected: " + (char) ch);
+                    }
+                    return x;
+                }
+            }.parse();
+
+            if (Double.isNaN(val) || Double.isInfinite(val)) return "Error";
+            if (val == Math.rint(val)) return String.valueOf((long) val);
+            return String.format("%.4f", val).replaceAll("0+$", "").replaceAll("\\.$", "");
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     private void refreshSuggestions() {
         if (suggestionBar == null) return;
         suggestionBar.removeAllViews();
@@ -626,7 +835,6 @@ public class StickPadOverlayService extends Service {
             suggestionBar.addView(chip);
         }
 
-        // One-tap button to permanently save the currently typed word
         if (currentWord.length() >= 2) {
             TextView addWordBtn = new TextView(this);
             addWordBtn.setText("+ " + currentWord);
@@ -820,7 +1028,6 @@ public class StickPadOverlayService extends Service {
         mainPad.addView(padCol);
         keysContainer.addView(mainPad);
 
-        // Arrow Bar below swipe area
         LinearLayout arrowBar = new LinearLayout(this);
         arrowBar.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams abLp = new LinearLayout.LayoutParams(
@@ -1083,7 +1290,6 @@ public class StickPadOverlayService extends Service {
                         LinearLayout.LayoutParams.MATCH_PARENT, dp(34));
                 clp.setMargins(0, dp(2), 0, dp(2));
                 chip.setLayoutParams(clp);
-                // Execute real shortcut combo or commit text
                 chip.setOnClickListener(v -> executeShortcut(s.value));
                 chip.setOnLongClickListener(v -> {
                     ShortcutManager.remove(this, idx);
@@ -1282,7 +1488,6 @@ public class StickPadOverlayService extends Service {
         });
         bottom.addView(spaceBtn);
 
-        // Hold-to-delete on DEL button too
         TextView delBtn = makeActionKey("DEL", 1.1f, null);
         delBtn.setOnTouchListener((v, e) -> {
             if (e.getAction() == MotionEvent.ACTION_DOWN) {
@@ -1317,10 +1522,10 @@ public class StickPadOverlayService extends Service {
         keysContainer.addView(bottom, rowParams());
     }
 
-        private String findKeyAtRaw(float rawX, float rawY) {
+    private String findKeyAtRaw(float rawX, float rawY) {
         int[] loc = new int[2];
         Rect r = new Rect();
-        int pad = dp(6); // slight tolerance so diagonal swipes don't miss keys
+        int pad = dp(6);
         int x = Math.round(rawX);
         int y = Math.round(rawY);
         for (TextView tv : qwertyKeyViews) {
@@ -1332,7 +1537,6 @@ public class StickPadOverlayService extends Service {
         }
         return null;
     }
-
 
     private void handleSingleCharTap(String raw, String label) {
         StickPadIME ime = StickPadIME.getInstance();
@@ -1376,8 +1580,7 @@ public class StickPadOverlayService extends Service {
         }
     }
 
-    // Per-key touch listener so swipe/glide works cleanly without child interception
-        private TextView makeGlideableCharKey(String raw, float weight) {
+    private TextView makeGlideableCharKey(String raw, float weight) {
         final String label = (shiftState > 0 && raw.length() == 1) ? raw.toUpperCase() : raw;
         TextView tv = new TextView(this);
         tv.setText(label);
@@ -1405,7 +1608,6 @@ public class StickPadOverlayService extends Service {
                         glideBuffer.setLength(0);
                         isGliding = false;
                         glideBuffer.append(raw.toLowerCase());
-                        // Ease-in-ease-out squish down
                         tv.animate()
                                 .scaleX(0.91f)
                                 .scaleY(0.91f)
@@ -1427,7 +1629,6 @@ public class StickPadOverlayService extends Service {
                         return true;
                     case MotionEvent.ACTION_UP:
                     case MotionEvent.ACTION_CANCEL:
-                        // Spring back smoothly + gradient pulse
                         tv.animate()
                                 .scaleX(1f)
                                 .scaleY(1f)
@@ -1469,8 +1670,7 @@ public class StickPadOverlayService extends Service {
         return tv;
     }
 
-
-    // Grouped Symbol Toolbar: PAD + TRANS together, SHORT + CLIP together, DOCK removed
+    // Grouped Symbol Toolbar with Numpad & Calc ("123") button
     private void renderToolbar() {
         rightToolbar.removeAllViews();
 
@@ -1479,6 +1679,7 @@ public class StickPadOverlayService extends Service {
             if (showTrackpad) {
                 showShortcuts = false;
                 showClipboard = false;
+                showNumpad = false;
             } else {
                 StickPadAccessibilityService acc = StickPadAccessibilityService.getInstance();
                 if (acc != null) acc.hideCursor();
@@ -1496,6 +1697,7 @@ public class StickPadOverlayService extends Service {
             if (showShortcuts) {
                 showTrackpad = false;
                 showClipboard = false;
+                showNumpad = false;
                 StickPadAccessibilityService acc = StickPadAccessibilityService.getInstance();
                 if (acc != null) acc.hideCursor();
             }
@@ -1506,17 +1708,30 @@ public class StickPadOverlayService extends Service {
             if (showClipboard) {
                 showTrackpad = false;
                 showShortcuts = false;
+                showNumpad = false;
+                StickPadAccessibilityService acc = StickPadAccessibilityService.getInstance();
+                if (acc != null) acc.hideCursor();
+            }
+            buildUI();
+        }));
+        rightToolbar.addView(makeToolBtn(showNumpad ? "⌨" : "123", v -> {
+            showNumpad = !showNumpad;
+            if (showNumpad) {
+                showTrackpad = false;
+                showShortcuts = false;
+                showClipboard = false;
                 StickPadAccessibilityService acc = StickPadAccessibilityService.getInstance();
                 if (acc != null) acc.hideCursor();
             }
             buildUI();
         }));
 
-        rightToolbar.addView(makeToolBtn((showShortcuts || showTrackpad || showClipboard) ? "ABC" : (isQwerty ? "#+=" : "ABC"), v -> {
-            if (showShortcuts || showTrackpad || showClipboard) {
+        rightToolbar.addView(makeToolBtn((showShortcuts || showTrackpad || showClipboard || showNumpad) ? "ABC" : (isQwerty ? "#+=" : "ABC"), v -> {
+            if (showShortcuts || showTrackpad || showClipboard || showNumpad) {
                 showShortcuts = false;
                 showTrackpad = false;
                 showClipboard = false;
+                showNumpad = false;
                 StickPadAccessibilityService acc = StickPadAccessibilityService.getInstance();
                 if (acc != null) acc.hideCursor();
             } else {
