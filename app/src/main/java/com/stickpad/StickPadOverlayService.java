@@ -1019,14 +1019,15 @@ public class StickPadOverlayService extends Service {
             StickPadIME ime = StickPadIME.getInstance();
             if (ime != null) ime.sendArrowKey(KeyEvent.KEYCODE_DPAD_DOWN);
         }));
-        arrowBar.addView(makeActionKey("◄", 1.3f, v -> {
-            StickPadIME ime = StickPadIME.getInstance();
-            if (ime != null) ime.moveTextCursor(-1);
-        }));
-        arrowBar.addView(makeActionKey("►", 1.3f, v -> {
-            StickPadIME ime = StickPadIME.getInstance();
-            if (ime != null) ime.moveTextCursor(1);
-        }));
+             arrowBar.addView(makeActionKey("◄", 1.3f, v -> {
+         StickPadIME ime = StickPadIME.getInstance();
+         if (ime != null) ime.sendArrowKey(KeyEvent.KEYCODE_DPAD_LEFT);
+     }));
+     arrowBar.addView(makeActionKey("►", 1.3f, v -> {
+         StickPadIME ime = StickPadIME.getInstance();
+         if (ime != null) ime.sendArrowKey(KeyEvent.KEYCODE_DPAD_RIGHT);
+     }));
+
         keysContainer.addView(arrowBar);
     }
 
@@ -1743,22 +1744,27 @@ public class StickPadOverlayService extends Service {
         int maxVol = am != null ? Math.max(1, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)) : 15;
         int curVol = am != null ? am.getStreamVolume(AudioManager.STREAM_MUSIC) : 7;
 
-        View volSlider = makeVerticalPillSlider(
-                "🔊",
-                maxVol,
-                curVol,
-                val -> {
-                    if (am != null) {
-                        try {
-                            am.setStreamVolume(AudioManager.STREAM_MUSIC, val, AudioManager.FLAG_SHOW_UI);
-                        } catch (SecurityException se) {
-                            Toast.makeText(StickPadOverlayService.this, "Volume blocked by Do Not Disturb", Toast.LENGTH_SHORT).show();
-                        } catch (Exception e) {
-                            Toast.makeText(StickPadOverlayService.this, "Vol error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-                        }
-                    }
-                }
-        );
+             View volSlider = makeVerticalPillSlider(
+             "🔊",
+             maxVol,
+             curVol,
+             val -> {
+                 if (am != null) {
+                     try {
+                         int safeVal = Math.max(0, Math.min(maxVol, val));
+                         am.setStreamVolume(AudioManager.STREAM_MUSIC, safeVal, AudioManager.FLAG_SHOW_UI);
+                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP && am.isVolumeFixed()) {
+                             Toast.makeText(StickPadOverlayService.this, "Device volume is fixed by system/BT", Toast.LENGTH_SHORT).show();
+                         }
+                     } catch (SecurityException se) {
+                         Toast.makeText(StickPadOverlayService.this, "Volume blocked by Do Not Disturb", Toast.LENGTH_SHORT).show();
+                     } catch (Exception e) {
+                         Toast.makeText(StickPadOverlayService.this, "Vol error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                     }
+                 }
+             }
+     );
+
         LinearLayout.LayoutParams vLp = new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
         vLp.setMargins(dp(10), dp(4), dp(10), dp(4));
