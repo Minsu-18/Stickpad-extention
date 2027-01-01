@@ -1682,81 +1682,179 @@ public class StickPadOverlayService extends Service {
     }
 
     private void renderSysControlsView() {
+        private void renderSysControlsView() {
         keysContainer.removeAllViews();
 
-        AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-        int maxVol = am != null ? am.getStreamMaxVolume(AudioManager.STREAM_MUSIC) : 15;
-        int curVol = am != null ? am.getStreamVolume(AudioManager.STREAM_MUSIC) : 7;
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER);
+        row.setPadding(dp(12), dp(8), dp(12), dp(8));
+        row.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        TextView volLabel = new TextView(this);
-        volLabel.setText("Volume: " + Math.round((curVol * 100f) / Math.max(1, maxVol)) + "%");
-        volLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        volLabel.setTextColor(isDark ? Color.WHITE : Color.BLACK);
-        volLabel.setPadding(dp(8), dp(10), dp(8), dp(2));
-        keysContainer.addView(volLabel);
-
-        SeekBar volSlider = new SeekBar(this);
-        volSlider.setMax(maxVol);
-        volSlider.setProgress(curVol);
-        volSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                if (fromUser && am != null) {
-                    am.setStreamVolume(AudioManager.STREAM_MUSIC, progress, 0);
-                    volLabel.setText("Volume: " + Math.round((progress * 100f) / Math.max(1, maxVol)) + "%");
-                }
-            }
-            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
-        });
-        keysContainer.addView(volSlider);
-
+        // ── LEFT: BRIGHTNESS VERTICAL PILL ──
         boolean canWrite = Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.System.canWrite(this);
         if (!canWrite) {
-            TextView permBtn = makeActionKey("ALLOW BRIGHTNESS CONTROL", 0f, v -> {
+            LinearLayout permWrap = new LinearLayout(this);
+            permWrap.setOrientation(LinearLayout.VERTICAL);
+            permWrap.setGravity(Gravity.CENTER);
+            TextView permBtn = makeActionKey("ALLOW\nBRIGHTNESS", 0f, v -> {
                 Intent i = new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS,
                         Uri.parse("package:" + getPackageName()));
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 startActivity(i);
             });
-            permBtn.setLayoutParams(new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, dp(38)));
-            permBtn.setBackground(roundBg(Color.parseColor("#FF4A6CF7"), 8, Color.WHITE, 1));
+            permBtn.setLayoutParams(new LinearLayout.LayoutParams(dp(96), dp(84)));
+            permBtn.setBackground(roundBg(Color.parseColor("#FF4A6CF7"), 22, Color.WHITE, 1));
             permBtn.setTextColor(Color.WHITE);
-            keysContainer.addView(permBtn);
-            return;
+            permWrap.addView(permBtn);
+            LinearLayout.LayoutParams pLp = new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+            pLp.setMargins(dp(8), 0, dp(8), 0);
+            row.addView(permWrap, pLp);
+        } else {
+            int curBri = 128;
+            try {
+                curBri = Settings.System.getInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS);
+            } catch (Exception ignored) {}
+
+            View briSlider = makeVerticalPillSlider(
+                    "☀",
+                    255,
+                    curBri,
+                    val -> {
+                        try {
+                            Settings.System.putInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, val);
+                        } catch (Exception ignored) {}
+                    }
+            );
+            LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+            bLp.setMargins(dp(10), dp(4), dp(10), dp(4));
+            row.addView(briSlider, bLp);
         }
 
-        int curBri = 128;
-        try {
-            curBri = Settings.System.getInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS);
-        } catch (Exception ignored) {}
+        // ── RIGHT: VOLUME VERTICAL PILL ──
+        AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        int maxVol = am != null ? Math.max(1, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)) : 15;
+        int curVol = am != null ? am.getStreamVolume(AudioManager.STREAM_MUSIC) : 7;
 
-        TextView briLabel = new TextView(this);
-        briLabel.setText("Brightness: " + Math.round((curBri * 100f) / 255f) + "%");
-        briLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        briLabel.setTextColor(isDark ? Color.WHITE : Color.BLACK);
-        briLabel.setPadding(dp(8), dp(14), dp(8), dp(2));
-        keysContainer.addView(briLabel);
-
-        SeekBar briSlider = new SeekBar(this);
-        briSlider.setMax(255);
-        briSlider.setProgress(curBri);
-        briSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                if (fromUser) {
-                    try {
-                        Settings.System.putInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, progress);
-                        briLabel.setText("Brightness: " + Math.round((progress * 100f) / 255f) + "%");
-                    } catch (Exception ignored) {}
+        View volSlider = makeVerticalPillSlider(
+                "🔊",
+                maxVol,
+                curVol,
+                val -> {
+                    if (am != null) {
+                        try {
+                            am.setStreamVolume(AudioManager.STREAM_MUSIC, val, AudioManager.FLAG_SHOW_UI);
+                        } catch (SecurityException se) {
+                            Toast.makeText(StickPadOverlayService.this, "Volume blocked by Do Not Disturb", Toast.LENGTH_SHORT).show();
+                        } catch (Exception e) {
+                            Toast.makeText(StickPadOverlayService.this, "Vol error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                        }
+                    }
                 }
-            }
-            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
-        });
-        keysContainer.addView(briSlider);
+        );
+        LinearLayout.LayoutParams vLp = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+        vLp.setMargins(dp(10), dp(4), dp(10), dp(4));
+        row.addView(volSlider, vLp);
+
+        keysContainer.addView(row);
     }
+
+    private interface OnPillValueChanged {
+        void onChanged(int value);
+    }
+
+    private View makeVerticalPillSlider(String icon, int max, int initial, OnPillValueChanged listener) {
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+
+        // Percentage readout above the pill
+        TextView pct = new TextView(this);
+        pct.setText(Math.round((initial * 100f) / Math.max(1, max)) + "%");
+        pct.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        pct.setTypeface(Typeface.DEFAULT_BOLD);
+        pct.setTextColor(isDark ? Color.parseColor("#CCFFFFFF") : Color.parseColor("#CC1C1C1E"));
+        pct.setPadding(0, 0, 0, dp(4));
+        col.addView(pct);
+
+        // Pill capsule container (FrameLayout clips the fill bar to rounded corners)
+        final android.widget.FrameLayout pill = new android.widget.FrameLayout(this);
+        pill.setBackground(roundBg(
+                isDark ? Color.parseColor("#663A3A3C") : Color.parseColor("#441C1C1E"),
+                28,
+                isDark ? Color.parseColor("#2AFFFFFF") : Color.parseColor("#1A000000"),
+                1));
+        pill.setClipToOutline(true);
+
+        // White rising fill view anchored to bottom
+        final View fill = new View(this);
+        fill.setBackground(roundBg(
+                isDark ? Color.parseColor("#FFF2F2F7") : Color.WHITE,
+                28,
+                Color.TRANSPARENT,
+                0));
+        android.widget.FrameLayout.LayoutParams fillLp = new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                0,
+                Gravity.BOTTOM);
+        fill.setLayoutParams(fillLp);
+        pill.addView(fill);
+
+        // Icon centered near the bottom (like Control Center)
+        final TextView iconView = new TextView(this);
+        iconView.setText(icon);
+        iconView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        iconView.setGravity(Gravity.CENTER);
+        android.widget.FrameLayout.LayoutParams icLp = new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        icLp.bottomMargin = dp(14);
+        iconView.setLayoutParams(icLp);
+        pill.addView(iconView);
+
+        // Set initial fill height after layout measurement
+        final int[] lastVal = {initial};
+        final Runnable updateVisual = () -> {
+            int h = pill.getHeight();
+            if (h <= 0) return;
+            float frac = Math.max(0f, Math.min(1f, lastVal[0] / (float) Math.max(1, max)));
+            fillLp.height = Math.round(h * frac);
+            fill.setLayoutParams(fillLp);
+            pct.setText(Math.round(frac * 100f) + "%");
+            // Flip icon contrast when fill covers the bottom icon area
+            iconView.setTextColor(frac > 0.22f ? Color.parseColor("#FF1C1C1E") : Color.WHITE);
+        };
+        pill.post(updateVisual);
+
+        pill.setOnTouchListener((v, e) -> {
+            int action = e.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) {
+                int h = pill.getHeight();
+                if (h > 0) {
+                    float frac = 1f - Math.max(0f, Math.min(1f, e.getY() / (float) h));
+                    int val = Math.round(frac * max);
+                    if (val != lastVal[0]) {
+                        lastVal[0] = val;
+                        updateVisual.run();
+                        if (listener != null) listener.onChanged(val);
+                    }
+                }
+                return true;
+            }
+            return false;
+        });
+
+        LinearLayout.LayoutParams pillLp = new LinearLayout.LayoutParams(
+                dp(68), 0, 1f);
+        col.addView(pill, pillLp);
+        return col;
+    }
+
 
     private void startVoiceListening() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
