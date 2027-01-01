@@ -116,10 +116,28 @@ public class StickPadIME extends InputMethodService {
             ic.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER));
         }
     }
-        public void moveTextCursor(int direction) {
+            public void moveTextCursor(int direction) {
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
+
+        // Prevent DPAD from escaping the text box into browser toolbar buttons
+        if (direction < 0) {
+            CharSequence before = ic.getTextBeforeCursor(1, 0);
+            if (before == null || before.length() == 0) return;
+        } else {
+            CharSequence after = ic.getTextAfterCursor(1, 0);
+            if (after == null || after.length() == 0) return;
+        }
+
         int keyCode = direction < 0 ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT;
+        long now = System.currentTimeMillis();
+        ic.sendKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0));
+        ic.sendKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, keyCode, 0));
+    }
+
+    public void sendArrowKey(int keyCode) {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
         long now = System.currentTimeMillis();
         ic.sendKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0));
         ic.sendKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, keyCode, 0));
