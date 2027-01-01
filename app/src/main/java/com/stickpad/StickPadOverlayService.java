@@ -1590,6 +1590,7 @@ public class StickPadOverlayService extends Service {
          }
      }));
      keysContainer.addView(bottom, rowParams());
+    }
 
     private void handleSingleCharTap(String raw, String label) {
         StickPadIME ime = StickPadIME.getInstance();
