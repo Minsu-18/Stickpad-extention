@@ -116,6 +116,15 @@ public class StickPadIME extends InputMethodService {
             ic.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER));
         }
     }
+        public void moveTextCursor(int direction) {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        int keyCode = direction < 0 ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT;
+        long now = System.currentTimeMillis();
+        ic.sendKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0));
+        ic.sendKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, keyCode, 0));
+    }
+
 
     public void sendCtrlKey(int keyCode) {
         InputConnection ic = getCurrentInputConnection();
