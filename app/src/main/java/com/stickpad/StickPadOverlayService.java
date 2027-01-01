@@ -164,8 +164,7 @@ public class StickPadOverlayService extends Service {
       if (bgGradientAnim != null) {
           bgGradientAnim.cancel();
           bgGradientAnim = null;
-      }
-        int c1 = isDark ? Color.parseColor("#E61C1C1E") : Color.parseColor("#E8D1D5DB"); 
+      } 
         int c1 = isDark ? Color.parseColor("#E61C1C1E") : Color.parseColor("#E8D1D5DB");
         int c2 = isDark ? Color.parseColor("#E624262E") : Color.parseColor("#E8E2E6F0");
         int border = isDark ? Color.parseColor("#33FFFFFF") : Color.parseColor("#22000000");
