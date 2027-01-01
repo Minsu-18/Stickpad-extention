@@ -66,6 +66,30 @@ public class WordPredictor {
                 .apply();
     }
 
+        /**
+     * Permanently saves a custom word with a boosted frequency so it
+     * immediately appears at the top of typing suggestions & glide matches.
+     */
+    public static void addCustomWord(Context ctx, String word) {
+        if (word == null) return;
+        String clean = word.trim().toLowerCase();
+        if (clean.length() < 2) return;
+        Map<String, Integer> freq = loadFreq(ctx);
+        int current = freq.getOrDefault(clean, 0);
+        freq.put(clean, Math.max(current + 5, 10)); // Boost so it ranks first
+        JSONObject obj = new JSONObject();
+        try {
+            for (Map.Entry<String, Integer> e : freq.entrySet()) {
+                obj.put(e.getKey(), e.getValue());
+            }
+        } catch (Exception ignored) {}
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit()
+                .putString(KEY_FREQ, obj.toString())
+                .apply();
+    }
+
+
     public static List<String> getSuggestions(Context ctx, String prefix, int maxCount) {
         String p = prefix == null ? "" : prefix.trim().toLowerCase();
         Map<String, Integer> freq = loadFreq(ctx);
