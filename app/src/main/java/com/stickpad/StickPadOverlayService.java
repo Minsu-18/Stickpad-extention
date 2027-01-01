@@ -206,6 +206,10 @@ public class StickPadOverlayService extends Service {
             windowManager.updateViewLayout(root, params);
         } catch (Exception ignored) {}
         saveWindowState();
+        StickPadIME ime = StickPadIME.getInstance();
+        if (ime != null) {
+            ime.updateInputViewShown();
+        }
         buildUI();
     }
 
@@ -1966,18 +1970,20 @@ public class StickPadOverlayService extends Service {
     }
 
     private void performSeek(boolean forward) {
-        int arrowCode = forward ? KeyEvent.KEYCODE_DPAD_RIGHT : KeyEvent.KEYCODE_DPAD_LEFT;
-        int mediaCode = forward ? KeyEvent.KEYCODE_MEDIA_FAST_FORWARD : KeyEvent.KEYCODE_MEDIA_REWIND;
-        int steps = Math.max(1, seekSeconds / 5);
-        StickPadIME ime = StickPadIME.getInstance();
-        if (ime != null) {
-            for (int i = 0; i < steps; i++) {
-                ime.sendArrowKey(arrowCode);
-            }
-        } else {
-            for (int i = 0; i < steps; i++) {
-                dispatchMediaKey(mediaCode);
-            }
+        final int arrowCode = forward ? KeyEvent.KEYCODE_DPAD_RIGHT : KeyEvent.KEYCODE_DPAD_LEFT;
+        final int mediaCode = forward ? KeyEvent.KEYCODE_MEDIA_FAST_FORWARD : KeyEvent.KEYCODE_MEDIA_REWIND;
+        final int steps = Math.max(1, Math.round(seekSeconds / 10f));
+
+        for (int i = 0; i < steps; i++) {
+            final long delay = i * 160L;
+            handler.postDelayed(() -> {
+                StickPadIME ime = StickPadIME.getInstance();
+                if (ime != null) {
+                    ime.sendArrowKey(arrowCode);
+                } else {
+                    dispatchMediaKey(mediaCode);
+                }
+            }, delay);
         }
     }
 
@@ -1991,12 +1997,12 @@ public class StickPadOverlayService extends Service {
         row.setLayoutParams(new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        // 1. FAR LEFT: SEEK AMOUNT COLUMN (+20, +15, +10, +5)
+        // 1. FAR LEFT: SEEK AMOUNT COLUMN (+40, +30, +20, +10)
         LinearLayout seekCol = new LinearLayout(this);
         seekCol.setOrientation(LinearLayout.VERTICAL);
         seekCol.setGravity(Gravity.CENTER);
 
-        int[] seekOptions = {20, 15, 10, 5};
+        int[] seekOptions = {40, 30, 20, 10};
         final TextView[] seekBtns = new TextView[seekOptions.length];
         final Runnable refreshSeekSelection = () -> {
             for (int i = 0; i < seekOptions.length; i++) {
