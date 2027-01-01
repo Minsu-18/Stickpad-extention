@@ -36,6 +36,8 @@ public class StickPadOverlayService extends Service {
     private boolean isQwerty = true;
     private boolean isLocked = false;
     private int shiftState = 0; // 0 = off, 1 = shift, 2 = caps lock
+    private boolean ctrlActive = false;
+    private boolean altActive = false;
     private long lastShiftTap = 0;
 
     private final Runnable repeatBackspace = new Runnable() {
@@ -57,6 +59,14 @@ public class StickPadOverlayService extends Service {
         gd.setCornerRadius(dp(radiusDp));
         if (strokeDp > 0) gd.setStroke(dp(strokeDp), strokeColor);
         return gd;
+    }
+
+    private int toKeyCode(String s) {
+        if (s == null || s.length() != 1) return KeyEvent.KEYCODE_UNKNOWN;
+        char c = Character.toUpperCase(s.charAt(0));
+        if (c >= 'A' && c <= 'Z') return KeyEvent.KEYCODE_A + (c - 'A');
+        if (c >= '0' && c <= '9') return KeyEvent.KEYCODE_0 + (c - '0');
+        return KeyEvent.KEYCODE_UNKNOWN;
     }
 
     @Override
@@ -176,7 +186,7 @@ public class StickPadOverlayService extends Service {
 
             // Row 4: SHIFT + z-m + BACKSPACE
             LinearLayout row4 = newRow();
-            row4.addView(makeActionKey(shiftState == 2 ? "CAPS" : (shiftState == 1 ? "⇧*" : "⇧"), 1.5f, v -> {
+            TextView rowShift = makeActionKey(shiftState == 2 ? "CAPS" : (shiftState == 1 ? "⇧*" : "⇧"), 1.5f, v -> {
                 long now = System.currentTimeMillis();
                 if (now - lastShiftTap < 350) {
                     shiftState = (shiftState == 2) ? 0 : 2;
@@ -185,7 +195,10 @@ public class StickPadOverlayService extends Service {
                 }
                 lastShiftTap = now;
                 renderKeys();
-            }));
+            });
+            if (shiftState > 0) rowShift.setBackground(roundBg(Color.parseColor("#FF4A6CF7"), 8, Color.WHITE, 1));
+            row4.addView(rowShift);
+
             for (String k : new String[]{"z", "x", "c", "v", "b", "n", "m"}) {
                 row4.addView(makeCharKey(k, 1f));
             }
@@ -232,9 +245,37 @@ public class StickPadOverlayService extends Service {
 
         // Bottom Modifier + Space + Enter Row
         LinearLayout bottom = newRow();
-        bottom.addView(makeActionKey("CTRL", 1.2f, v -> {}));
-        bottom.addView(makeActionKey("ALT", 1.1f, v -> {}));
-        bottom.addView(makeActionKey("SPACE", 3.6f, v -> {
+        TextView ctrlBtn = makeActionKey(ctrlActive ? "CTRL*" : "CTRL", 1.25f, v -> {
+            ctrlActive = !ctrlActive;
+            renderKeys();
+        });
+        if (ctrlActive) ctrlBtn.setBackground(roundBg(Color.parseColor("#FF4A6CF7"), 8, Color.WHITE, 1));
+        bottom.addView(ctrlBtn);
+
+        TextView shiftBtn = makeActionKey(
+                shiftState == 2 ? "CAPS" : (shiftState == 1 ? "SHIFT*" : "SHIFT"),
+                1.35f,
+                v -> {
+                    long now = System.currentTimeMillis();
+                    if (now - lastShiftTap < 350) {
+                        shiftState = (shiftState == 2) ? 0 : 2;
+                    } else {
+                        shiftState = (shiftState == 0) ? 1 : 0;
+                    }
+                    lastShiftTap = now;
+                    renderKeys();
+                });
+        if (shiftState > 0) shiftBtn.setBackground(roundBg(Color.parseColor("#FF4A6CF7"), 8, Color.WHITE, 1));
+        bottom.addView(shiftBtn);
+
+        TextView altBtn = makeActionKey(altActive ? "ALT*" : "ALT", 1.15f, v -> {
+            altActive = !altActive;
+            renderKeys();
+        });
+        if (altActive) altBtn.setBackground(roundBg(Color.parseColor("#FF4A6CF7"), 8, Color.WHITE, 1));
+        bottom.addView(altBtn);
+
+        bottom.addView(makeActionKey("SPACE", 3.0f, v -> {
             StickPadIME ime = StickPadIME.getInstance();
             if (ime != null) ime.commitText(" ");
         }));
@@ -242,7 +283,7 @@ public class StickPadOverlayService extends Service {
             StickPadIME ime = StickPadIME.getInstance();
             if (ime != null) ime.sendDelete();
         }));
-        bottom.addView(makeActionKey("↵", 1.4f, v -> {
+        bottom.addView(makeActionKey("↵", 1.3f, v -> {
             StickPadIME ime = StickPadIME.getInstance();
             if (ime != null) ime.sendEnter();
         }));
@@ -320,7 +361,28 @@ public class StickPadOverlayService extends Service {
         tv.setLayoutParams(lp);
         tv.setOnClickListener(v -> {
             StickPadIME ime = StickPadIME.getInstance();
-            if (ime != null) ime.commitText(label);
+            if (ime == null) return;
+
+            if (ctrlActive || altActive) {
+                int meta = 0;
+                if (ctrlActive) meta |= KeyEvent.META_CTRL_ON;
+                if (altActive) meta |= KeyEvent.META_ALT_ON;
+                if (shiftState > 0) meta |= KeyEvent.META_SHIFT_ON;
+
+                int kc = toKeyCode(raw);
+                if (kc != KeyEvent.KEYCODE_UNKNOWN) {
+                    ime.sendKeyWithMeta(kc, meta);
+                } else {
+                    ime.commitText(label);
+                }
+                ctrlActive = false;
+                altActive = false;
+                if (shiftState == 1) shiftState = 0;
+                renderKeys();
+                return;
+            }
+
+            ime.commitText(label);
             if (shiftState == 1) {
                 shiftState = 0;
                 renderKeys();
