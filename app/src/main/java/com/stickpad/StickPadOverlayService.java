@@ -1,5 +1,8 @@
 package com.stickpad;
 
+import android.animation.ArgbEvaluator;
+import android.animation.ValueAnimator;
+import android.view.animation.AccelerateDecelerateInterpolator;
 import android.Manifest;
 import android.app.Service;
 import android.content.ClipData;
@@ -148,6 +151,72 @@ public class StickPadOverlayService extends Service {
         return gd;
     }
 
+    private ValueAnimator bgGradientAnim;
+
+    private void applyAppleGradientBg(View target) {
+        int c1 = isDark ? Color.parseColor("#E61C1C1E") : Color.parseColor("#E8D1D5DB");
+        int c2 = isDark ? Color.parseColor("#E624262E") : Color.parseColor("#E8E2E6F0");
+        int border = isDark ? Color.parseColor("#33FFFFFF") : Color.parseColor("#22000000");
+
+        GradientDrawable gd = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR, new int[]{c1, c2});
+        gd.setCornerRadius(dp(18));
+        gd.setStroke(dp(1), border);
+        target.setBackground(gd);
+    }
+
+    private void pulseGradient() {
+        if (root == null) return;
+        if (bgGradientAnim != null && bgGradientAnim.isRunning()) return;
+
+        final int baseA = isDark ? Color.parseColor("#E61C1C1E") : Color.parseColor("#E8D1D5DB");
+        final int baseB = isDark ? Color.parseColor("#E624262E") : Color.parseColor("#E8E2E6F0");
+        final int glowB = isDark ? Color.parseColor("#E61E2B45") : Color.parseColor("#E8C8DAF8");
+        final int border = isDark ? Color.parseColor("#33FFFFFF") : Color.parseColor("#22000000");
+
+        bgGradientAnim = ValueAnimator.ofFloat(0f, 1f);
+        bgGradientAnim.setDuration(420);
+        bgGradientAnim.setRepeatCount(1);
+        bgGradientAnim.setRepeatMode(ValueAnimator.REVERSE);
+        bgGradientAnim.setInterpolator(new AccelerateDecelerateInterpolator());
+        ArgbEvaluator eval = new ArgbEvaluator();
+        bgGradientAnim.addUpdateListener(anim -> {
+            float f = (float) anim.getAnimatedValue();
+            int curEnd = (int) eval.evaluate(f, baseB, glowB);
+            GradientDrawable gd = new GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR, new int[]{baseA, curEnd});
+            gd.setCornerRadius(dp(18));
+            gd.setStroke(dp(1), border);
+            if (root != null) root.setBackground(gd);
+        });
+        bgGradientAnim.start();
+    }
+
+    private void attachPressAnimation(View v) {
+        v.setOnTouchListener((view, event) -> {
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                view.animate()
+                        .scaleX(0.91f)
+                        .scaleY(0.91f)
+                        .alpha(0.78f)
+                        .setDuration(85)
+                        .setInterpolator(new AccelerateDecelerateInterpolator())
+                        .start();
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                view.animate()
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .alpha(1f)
+                        .setDuration(130)
+                        .setInterpolator(new AccelerateDecelerateInterpolator())
+                        .start();
+            }
+            return false;
+        });
+    }
+
+    
     private int toKeyCode(String s) {
         if (s == null || s.isEmpty()) return KeyEvent.KEYCODE_UNKNOWN;
         String up = s.trim().toUpperCase();
@@ -326,6 +395,7 @@ public class StickPadOverlayService extends Service {
         if (acc != null) acc.hideCursor();
         handler.removeCallbacks(repeatBackspace);
         handler.removeCallbacks(repeatDelete);
+        if (bgGradientAnim != null) bgGradientAnim.cancel();
         if (root != null && windowManager != null) {
             try {
                 windowManager.removeView(root);
@@ -344,9 +414,9 @@ public class StickPadOverlayService extends Service {
         } else {
             root.removeAllViews();
         }
-        root.setBackground(roundBg(bgColor, 14, borderColor, 1));
-        root.setPadding(dp(6), dp(4), dp(6), dp(6));
-        root.setAlpha(isTransparent ? 0.55f : 1.0f);
+                applyAppleGradientBg(root);
+        root.setPadding(dp(8), dp(6), dp(8), dp(8));
+        root.setAlpha(isTransparent ? 0.58f : 1.0f);
 
         LinearLayout topBar = new LinearLayout(this);
         topBar.setOrientation(LinearLayout.HORIZONTAL);
@@ -383,14 +453,24 @@ public class StickPadOverlayService extends Service {
         body.addView(keysContainer, new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
 
-        ScrollView toolScroll = new ScrollView(this);
+                ScrollView toolScroll = new ScrollView(this);
         toolScroll.setVerticalScrollBarEnabled(false);
+        toolScroll.setPadding(dp(4), dp(4), dp(4), dp(4));
+        toolScroll.setBackground(roundBg(
+                isDark ? Color.parseColor("#E62C2C2E") : Color.parseColor("#E6E5E5EA"),
+                14,
+                isDark ? Color.parseColor("#2AFFFFFF") : Color.parseColor("#1A000000"),
+                1));
+
         rightToolbar = new LinearLayout(this);
         rightToolbar.setOrientation(LinearLayout.VERTICAL);
-        rightToolbar.setPadding(dp(6), 0, 0, 0);
         toolScroll.addView(rightToolbar);
-        body.addView(toolScroll, new LinearLayout.LayoutParams(
-                dp(58), LinearLayout.LayoutParams.MATCH_PARENT));
+
+        LinearLayout.LayoutParams toolLp = new LinearLayout.LayoutParams(
+                dp(62), LinearLayout.LayoutParams.MATCH_PARENT);
+        toolLp.setMargins(dp(6), 0, 0, 0);
+        body.addView(toolScroll, toolLp);
+
 
         root.addView(body, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -1244,19 +1324,19 @@ public class StickPadOverlayService extends Service {
     }
 
     // Per-key touch listener so swipe/glide works cleanly without child interception
-    private TextView makeGlideableCharKey(String raw, float weight) {
+        private TextView makeGlideableCharKey(String raw, float weight) {
         final String label = (shiftState > 0 && raw.length() == 1) ? raw.toUpperCase() : raw;
         TextView tv = new TextView(this);
         tv.setText(label);
         tv.setGravity(Gravity.CENTER);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        tv.setTextColor(isDark ? Color.WHITE : Color.parseColor("#111111"));
+        tv.setTextColor(isDark ? Color.WHITE : Color.parseColor("#FF1C1C1E"));
         tv.setBackground(roundBg(
-                isDark ? Color.parseColor("#FF24242B") : Color.WHITE, 8,
-                isDark ? Color.parseColor("#33FFFFFF") : Color.parseColor("#22000000"), 1));
+                isDark ? Color.parseColor("#FF3A3A3C") : Color.WHITE, 9,
+                isDark ? Color.parseColor("#22FFFFFF") : Color.parseColor("#18000000"), 1));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.MATCH_PARENT, weight);
-        lp.setMargins(dp(2), 0, dp(2), 0);
+        lp.setMargins(dp(2.5f), dp(1.5f), dp(2.5f), dp(1.5f));
         tv.setLayoutParams(lp);
 
         tv.setOnTouchListener(new View.OnTouchListener() {
@@ -1272,6 +1352,14 @@ public class StickPadOverlayService extends Service {
                         glideBuffer.setLength(0);
                         isGliding = false;
                         glideBuffer.append(raw.toLowerCase());
+                        // Ease-in-ease-out squish down
+                        tv.animate()
+                                .scaleX(0.91f)
+                                .scaleY(0.91f)
+                                .alpha(0.78f)
+                                .setDuration(85)
+                                .setInterpolator(new AccelerateDecelerateInterpolator())
+                                .start();
                         return true;
                     case MotionEvent.ACTION_MOVE:
                         if (!isGliding && (Math.abs(e.getRawX() - downX) > dp(18) || Math.abs(e.getRawY() - downY) > dp(18))) {
@@ -1286,6 +1374,16 @@ public class StickPadOverlayService extends Service {
                         return true;
                     case MotionEvent.ACTION_UP:
                     case MotionEvent.ACTION_CANCEL:
+                        // Spring back smoothly + gradient pulse
+                        tv.animate()
+                                .scaleX(1f)
+                                .scaleY(1f)
+                                .alpha(1f)
+                                .setDuration(130)
+                                .setInterpolator(new AccelerateDecelerateInterpolator())
+                                .start();
+                        pulseGradient();
+
                         if (isGliding && glideBuffer.length() >= 2) {
                             String match = GlideEngine.matchGlidePath(StickPadOverlayService.this, glideBuffer.toString());
                             StickPadIME ime = StickPadIME.getInstance();
@@ -1312,6 +1410,7 @@ public class StickPadOverlayService extends Service {
         });
         return tv;
     }
+
 
     // Grouped Toolbar: PAD + TRANS together, SHORT + CLIP together, DOCK removed
     private void renderToolbar() {
@@ -1505,59 +1604,76 @@ public class StickPadOverlayService extends Service {
         keysContainer.addView(row, rowParams());
     }
 
-    private TextView makeCharKey(String raw, float weight) {
+        private TextView makeCharKey(String raw, float weight) {
         final String label = (shiftState > 0 && raw.length() == 1) ? raw.toUpperCase() : raw;
         TextView tv = new TextView(this);
         tv.setText(label);
         tv.setGravity(Gravity.CENTER);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        tv.setTextColor(isDark ? Color.WHITE : Color.parseColor("#111111"));
+        tv.setTextColor(isDark ? Color.WHITE : Color.parseColor("#FF1C1C1E"));
         tv.setBackground(roundBg(
-                isDark ? Color.parseColor("#FF24242B") : Color.WHITE, 8,
-                isDark ? Color.parseColor("#33FFFFFF") : Color.parseColor("#22000000"), 1));
+                isDark ? Color.parseColor("#FF3A3A3C") : Color.WHITE, 9,
+                isDark ? Color.parseColor("#22FFFFFF") : Color.parseColor("#18000000"), 1));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.MATCH_PARENT, weight);
-        lp.setMargins(dp(2), 0, dp(2), 0);
+        lp.setMargins(dp(2.5f), dp(1.5f), dp(2.5f), dp(1.5f));
         tv.setLayoutParams(lp);
-        tv.setOnClickListener(v -> handleSingleCharTap(raw, label));
+        attachPressAnimation(tv);
+        tv.setOnClickListener(v -> {
+            pulseGradient();
+            handleSingleCharTap(raw, label);
+        });
         return tv;
     }
 
-    private TextView makeActionKey(String label, float weight, View.OnClickListener listener) {
+
+        private TextView makeActionKey(String label, float weight, View.OnClickListener listener) {
         TextView tv = new TextView(this);
         tv.setText(label);
         tv.setGravity(Gravity.CENTER);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         tv.setTypeface(Typeface.DEFAULT_BOLD);
-        tv.setTextColor(isDark ? Color.parseColor("#E0E0FF") : Color.parseColor("#1E1E2E"));
+        tv.setTextColor(isDark ? Color.parseColor("#FFE5E5EA") : Color.parseColor("#FF1C1C1E"));
         tv.setBackground(roundBg(
-                isDark ? Color.parseColor("#FF333340") : Color.parseColor("#FFDDE1EE"), 8,
-                isDark ? Color.parseColor("#44FFFFFF") : Color.parseColor("#22000000"), 1));
+                isDark ? Color.parseColor("#FF2C2C2E") : Color.parseColor("#FFD1D5DB"), 9,
+                isDark ? Color.parseColor("#2AFFFFFF") : Color.parseColor("#18000000"), 1));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.MATCH_PARENT, weight);
-        lp.setMargins(dp(2), 0, dp(2), 0);
+        lp.setMargins(dp(2.5f), dp(1.5f), dp(2.5f), dp(1.5f));
         tv.setLayoutParams(lp);
-        if (listener != null) tv.setOnClickListener(listener);
+        if (listener != null) {
+            attachPressAnimation(tv);
+            tv.setOnClickListener(v -> {
+                pulseGradient();
+                listener.onClick(v);
+            });
+        }
         return tv;
     }
 
-    private TextView makeToolBtn(String label, View.OnClickListener listener) {
+
+        private TextView makeToolBtn(String label, View.OnClickListener listener) {
         TextView tv = new TextView(this);
         tv.setText(label);
         tv.setGravity(Gravity.CENTER);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
         tv.setTypeface(Typeface.DEFAULT_BOLD);
-        tv.setTextColor(isDark ? Color.WHITE : Color.BLACK);
+        tv.setTextColor(isDark ? Color.parseColor("#FFF2F2F7") : Color.parseColor("#FF1C1C1E"));
         tv.setBackground(roundBg(
-                isDark ? Color.parseColor("#FF2D2D38") : Color.parseColor("#FFE1E4F0"), 7,
-                isDark ? Color.parseColor("#33FFFFFF") : Color.parseColor("#22000000"), 1));
+                isDark ? Color.parseColor("#FF3A3A3C") : Color.WHITE, 9,
+                isDark ? Color.parseColor("#2AFFFFFF") : Color.parseColor("#18000000"), 1));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(36));
         lp.setMargins(0, dp(2), 0, dp(2));
         tv.setLayoutParams(lp);
-        tv.setOnClickListener(listener);
+        attachPressAnimation(tv);
+        tv.setOnClickListener(v -> {
+            pulseGradient();
+            if (listener != null) listener.onClick(v);
+        });
         return tv;
     }
+
 
     private void attachDragListener(View view) {
         view.setOnTouchListener(new View.OnTouchListener() {
