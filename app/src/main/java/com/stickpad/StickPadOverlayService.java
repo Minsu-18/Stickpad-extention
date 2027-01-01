@@ -1941,37 +1941,81 @@ public class StickPadOverlayService extends Service {
             row.addView(briSlider, bLp);
         }
 
-        // RIGHT: VOLUME VERTICAL PILL (ignoreCancel = true to prevent accidental system-gesture jumps)
+                // RIGHT: VOLUME + / - BUTTON COLUMN (reliable hardware-style stepping)
         AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-        int maxVol = am != null ? Math.max(1, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)) : 15;
-        int curVol = am != null ? am.getStreamVolume(AudioManager.STREAM_MUSIC) : 7;
 
-        View volSlider = makeVerticalPillSlider(
-                "🔊",
-                maxVol,
-                curVol,
-                true,
-                val -> {
-                    if (am != null) {
-                        try {
-                            int safeVal = Math.max(0, Math.min(maxVol, val));
-                            am.setStreamVolume(
-                                    AudioManager.STREAM_MUSIC,
-                                    safeVal,
-                                    AudioManager.FLAG_SHOW_UI);
-                        } catch (SecurityException se) {
-                            Toast.makeText(StickPadOverlayService.this, "Volume blocked by Do Not Disturb", Toast.LENGTH_SHORT).show();
-                        } catch (Exception e) {
-                            Toast.makeText(StickPadOverlayService.this, "Vol error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-                        }
-                    }
+        LinearLayout volCol = new LinearLayout(this);
+        volCol.setOrientation(LinearLayout.VERTICAL);
+        volCol.setGravity(Gravity.CENTER);
+        volCol.setBackground(roundBg(
+                isDark ? Color.parseColor("#663A3A3C") : Color.parseColor("#441C1C1E"),
+                28,
+                isDark ? Color.parseColor("#2AFFFFFF") : Color.parseColor("#1A000000"),
+                1));
+        volCol.setPadding(dp(6), dp(8), dp(6), dp(8));
+
+        TextView volUpBtn = makeActionKey("+", 1f, v -> {
+            if (am != null) {
+                try {
+                    am.adjustStreamVolume(
+                            AudioManager.STREAM_MUSIC,
+                            AudioManager.ADJUST_RAISE,
+                            AudioManager.FLAG_SHOW_UI);
+                } catch (SecurityException se) {
+                    Toast.makeText(StickPadOverlayService.this, "Volume blocked by Do Not Disturb", Toast.LENGTH_SHORT).show();
+                } catch (Exception e) {
+                    Toast.makeText(StickPadOverlayService.this, "Vol error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                 }
-        );
+            }
+        });
+        volUpBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
+        volUpBtn.setBackground(roundBg(
+                isDark ? Color.parseColor("#FFF2F2F7") : Color.WHITE,
+                22, Color.TRANSPARENT, 0));
+        volUpBtn.setTextColor(Color.parseColor("#FF1C1C1E"));
+        LinearLayout.LayoutParams upLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
+        upLp.setMargins(0, 0, 0, dp(4));
+        volUpBtn.setLayoutParams(upLp);
+        volCol.addView(volUpBtn);
+
+        TextView volIcon = new TextView(this);
+        volIcon.setText("🔊");
+        volIcon.setGravity(Gravity.CENTER);
+        volIcon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        volIcon.setPadding(0, dp(2), 0, dp(2));
+        volCol.addView(volIcon);
+
+        TextView volDownBtn = makeActionKey("−", 1f, v -> {
+            if (am != null) {
+                try {
+                    am.adjustStreamVolume(
+                            AudioManager.STREAM_MUSIC,
+                            AudioManager.ADJUST_LOWER,
+                            AudioManager.FLAG_SHOW_UI);
+                } catch (SecurityException se) {
+                    Toast.makeText(StickPadOverlayService.this, "Volume blocked by Do Not Disturb", Toast.LENGTH_SHORT).show();
+                } catch (Exception e) {
+                    Toast.makeText(StickPadOverlayService.this, "Vol error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+        volDownBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
+        volDownBtn.setBackground(roundBg(
+                isDark ? Color.parseColor("#FFF2F2F7") : Color.WHITE,
+                22, Color.TRANSPARENT, 0));
+        volDownBtn.setTextColor(Color.parseColor("#FF1C1C1E"));
+        LinearLayout.LayoutParams dnLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
+        dnLp.setMargins(0, dp(4), 0, 0);
+        volDownBtn.setLayoutParams(dnLp);
+        volCol.addView(volDownBtn);
 
         LinearLayout.LayoutParams vLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT);
+                dp(68), LinearLayout.LayoutParams.MATCH_PARENT);
         vLp.setMargins(dp(12), dp(4), dp(12), dp(4));
-        row.addView(volSlider, vLp);
+        row.addView(volCol, vLp);
+
 
         keysContainer.addView(row);
     }
