@@ -39,21 +39,40 @@ public class StickPadIME extends InputMethodService {
 
     @Override
     public View onCreateInputView() {
-        View empty = new View(this);
-        empty.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0));
-        return empty;
+        android.content.SharedPreferences sp = getSharedPreferences("stickpad_window_state", MODE_PRIVATE);
+        boolean docked = sp.getBoolean("win_docked_bottom", false);
+        int sh = getResources().getDisplayMetrics().heightPixels;
+        int h = docked ? Math.min(Math.round(320 * getResources().getDisplayMetrics().density), Math.round(sh * 0.44f)) : 0;
+
+        android.widget.FrameLayout wrap = new android.widget.FrameLayout(this);
+        View spacer = new View(this);
+        spacer.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        wrap.addView(spacer, new android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, h));
+        return wrap;
     }
 
     @Override
     public void onComputeInsets(Insets outInsets) {
         super.onComputeInsets(outInsets);
-        int screenHeight = getResources().getDisplayMetrics().heightPixels;
-        outInsets.contentTopInsets = screenHeight;
-        outInsets.visibleTopInsets = screenHeight;
+        android.content.SharedPreferences sp = getSharedPreferences("stickpad_window_state", MODE_PRIVATE);
+        boolean docked = sp.getBoolean("win_docked_bottom", false);
+        int sh = getResources().getDisplayMetrics().heightPixels;
+
+        if (docked) {
+            int h = Math.min(Math.round(320 * getResources().getDisplayMetrics().density), Math.round(sh * 0.44f));
+            int top = Math.max(0, sh - h);
+            outInsets.contentTopInsets = top;
+            outInsets.visibleTopInsets = top;
+        } else {
+            outInsets.contentTopInsets = sh;
+            outInsets.visibleTopInsets = sh;
+        }
         outInsets.touchableInsets = Insets.TOUCHABLE_INSETS_REGION;
         outInsets.touchableRegion.setEmpty();
     }
+
+
 
     @Override
     public boolean onEvaluateFullscreenMode() {
