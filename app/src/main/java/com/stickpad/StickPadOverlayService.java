@@ -208,6 +208,7 @@ public class StickPadOverlayService extends Service {
         saveWindowState();
         StickPadIME ime = StickPadIME.getInstance();
         if (ime != null) {
+            ime.setInputView(ime.onCreateInputView());
             ime.updateInputViewShown();
         }
         buildUI();
@@ -560,6 +561,23 @@ public class StickPadOverlayService extends Service {
         attachPressAnimation(dockBtn);
         dockBtn.setOnClickListener(v -> toggleDockBottom());
         topBar.addView(dockBtn);
+
+    TextView hideBtn = new TextView(this);
+     hideBtn.setText("⌄");
+     hideBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+     hideBtn.setTextColor(isDark ? Color.WHITE : Color.BLACK);
+     hideBtn.setPadding(dp(10), dp(2), dp(10), dp(2));
+     attachPressAnimation(hideBtn);
+     hideBtn.setOnClickListener(v -> {
+         saveWindowState();
+         StickPadAccessibilityService acc = StickPadAccessibilityService.getInstance();
+         if (acc != null) acc.hideCursor();
+         StickPadIME ime = StickPadIME.getInstance();
+         if (ime != null) ime.requestHideSelf(0);
+         stopSelf();
+     });
+     topBar.addView(hideBtn);
+
 
         if (!isDockedBottom) {
             TextView resizeHandle = new TextView(this);
@@ -1949,14 +1967,6 @@ public class StickPadOverlayService extends Service {
             InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
             if (imm != null) imm.showInputMethodPicker();
         }));
-        rightToolbar.addView(makeToolBtn("⌄", v -> {
-            saveWindowState();
-            StickPadAccessibilityService acc = StickPadAccessibilityService.getInstance();
-            if (acc != null) acc.hideCursor();
-            StickPadIME ime = StickPadIME.getInstance();
-            if (ime != null) ime.requestHideSelf(0);
-            stopSelf();
-        }));
     }
 
     private void dispatchMediaKey(int keyCode) {
@@ -1969,23 +1979,21 @@ public class StickPadOverlayService extends Service {
         am.dispatchMediaKeyEvent(up);
     }
 
-    private void performSeek(boolean forward) {
-        final int arrowCode = forward ? KeyEvent.KEYCODE_DPAD_RIGHT : KeyEvent.KEYCODE_DPAD_LEFT;
-        final int mediaCode = forward ? KeyEvent.KEYCODE_MEDIA_FAST_FORWARD : KeyEvent.KEYCODE_MEDIA_REWIND;
-        final int steps = Math.max(1, Math.round(seekSeconds / 10f));
+     private void performSeek(boolean forward) {
+     final int arrowCode = forward ? KeyEvent.KEYCODE_DPAD_RIGHT : KeyEvent.KEYCODE_DPAD_LEFT;
+     final int mediaCode = forward ? KeyEvent.KEYCODE_MEDIA_FAST_FORWARD : KeyEvent.KEYCODE_MEDIA_REWIND;
+     final int steps = Math.max(1, Math.round(seekSeconds / 10f));
 
-        for (int i = 0; i < steps; i++) {
-            final long delay = i * 160L;
-            handler.postDelayed(() -> {
-                StickPadIME ime = StickPadIME.getInstance();
-                if (ime != null) {
-                    ime.sendArrowKey(arrowCode);
-                } else {
-                    dispatchMediaKey(mediaCode);
-                }
-            }, delay);
-        }
-    }
+     StickPadIME ime = StickPadIME.getInstance();
+     for (int i = 0; i < steps; i++) {
+         if (ime != null) {
+             ime.sendArrowKey(arrowCode);
+         } else {
+             dispatchMediaKey(mediaCode);
+         }
+     }
+ }
+
 
     private void renderSysControlsView() {
         keysContainer.removeAllViews();
